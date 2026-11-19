@@ -17,7 +17,7 @@ struct ReaderError: LocalizedError {
     var language = "en"
     var selectedVoice = ""
     var sample = ""
-    var documentName = "Phonon Reader"
+    var documentName = "My TTS Reader"
     var loadState = LoadState.idle
     var loadMessage = "Preparing speech…"
     var loadError: String?
@@ -192,7 +192,7 @@ struct ReaderError: LocalizedError {
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
             MPMediaItemPropertyTitle: playback.isPreview ? "Voice preview" : documentName,
-            MPMediaItemPropertyArtist: "Phonon Reader",
+            MPMediaItemPropertyArtist: "My TTS Reader",
             MPNowPlayingInfoPropertyPlaybackRate: playback.phase == .playing ? 1.0 : 0.0,
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue
         ]

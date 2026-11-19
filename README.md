@@ -1,4 +1,4 @@
-# Phonon Reader
+# My TTS Reader
 
 Native SwiftUI Reader for **iOS 18+**, supporting iPhone and iPad. Speech runs entirely on the device using Gradium Phonon and Core ML. The app needs no Ollama server, network connection, account, or runtime model download.
 
@@ -10,6 +10,7 @@ Open **PhononReader.xcodeproj**, select **PhononReader**, and run on an Apple-si
 - English and Spanish speech, with 62 bundled catalog voices. Zoey and Noa are the defaults when available.
 - Read from the text cursor, or use From Start. Speech normalization removes Markdown and normalizes punctuation; the editor retains the original text.
 - Pause, resume, stop, passage highlights and progress driven by actual audio playback.
+- Voice settings collapse to a compact summary during reading so the text fills the available space. This layout stays while paused and restores on Stop, completion or errors; voice previews retain their controls.
 - Preview the selected voice or compare voices with a custom sample of up to 500 characters.
 - Background audio, lock-screen play/pause/stop, interruption handling and headphone-disconnect pausing. Resume is always explicit after an interruption.
 - Light/dark appearance, Dynamic Type and accessibility labels.

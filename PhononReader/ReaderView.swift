@@ -5,39 +5,50 @@ struct ReaderView: View {
     @Bindable var model: ReaderModel
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var dynamicType
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var importing = false
     @State private var comparing = false
 
     var body: some View {
         NavigationStack {
             GeometryReader { geometry in
-                ScrollView {
+                if isReadingFocused && !dynamicType.isAccessibilitySize && geometry.size.height > 400 {
                     VStack(spacing: 12) {
                         modelBanner
-                        if sizeClass == .regular && !dynamicType.isAccessibilitySize && geometry.size.height > 500 {
-                            HStack(alignment: .top, spacing: 20) {
-                                editor.frame(height: max(300, geometry.size.height - 100))
-                                voiceCard.frame(width: 300)
-                            }.padding(.horizontal, 20)
-                        } else {
-                            VStack(spacing: 12) {
-                                voiceCard
-                                editor.frame(height: max(240, geometry.size.height - 240))
-                            }.padding(.horizontal, 16)
-                        }
-                    }.padding(.bottom, 12)
+                        voiceSummary.padding(.horizontal, 16)
+                        editor.padding(.horizontal, 16).padding(.bottom, 8)
+                    }
+                } else {
+                    ScrollView {
+                        VStack(spacing: 12) {
+                            modelBanner
+                            if sizeClass == .regular && !dynamicType.isAccessibilitySize && geometry.size.height > 500 && !isReadingFocused {
+                                HStack(alignment: .top, spacing: 20) {
+                                    editor.frame(height: max(300, geometry.size.height - 100))
+                                    voiceCard.frame(width: 300)
+                                }.padding(.horizontal, 20)
+                            } else {
+                                VStack(spacing: 12) {
+                                    if isReadingFocused { voiceSummary }
+                                    else { voiceCard }
+                                    editor.frame(height: max(240, geometry.size.height - (isReadingFocused ? 130 : 240)))
+                                }.padding(.horizontal, 16)
+                            }
+                        }.padding(.bottom, 12)
+                    }
+                    .scrollDismissesKeyboard(.interactively)
                 }
-                .scrollDismissesKeyboard(.interactively)
             }
             .background(ReaderTheme.background)
-            .navigationTitle("Phonon Reader")
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isReadingFocused)
+            .navigationTitle("My TTS Reader")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { importing = true } label: { Label("Open file", systemImage: "doc.badge.plus") }
                         .accessibilityIdentifier("openFile")
                     Button {
-                        model.replaceText("", name: "Phonon Reader")
+                        model.replaceText("", name: "My TTS Reader")
                     } label: { Label("Clear", systemImage: "trash") }
                         .accessibilityIdentifier("clearText")
                         .disabled(model.text.isEmpty)
@@ -62,6 +73,36 @@ struct ReaderView: View {
                 Button("OK", role: .cancel) { model.fileError = nil }
             } message: { Text(model.fileError ?? "") }
         }
+    }
+
+    private var isReadingFocused: Bool {
+        model.playback.isActive && !model.playback.isPreview
+    }
+
+    private var voiceSummary: some View {
+        Group {
+            if dynamicType.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("Voice", systemImage: "waveform").font(.headline)
+                    Text(voiceDescription).font(.subheadline).lineLimit(2)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(spacing: 12) {
+                    Label("Voice", systemImage: "waveform").font(.subheadline.weight(.semibold))
+                    Spacer(minLength: 0)
+                    Text(voiceDescription).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .background(ReaderTheme.card, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(ReaderTheme.border))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("voiceSummary")
+    }
+
+    private var voiceDescription: String {
+        "\(model.language == "es" ? "Español" : "English") · \(model.selectedVoice)"
     }
 
     private var modelBanner: some View {

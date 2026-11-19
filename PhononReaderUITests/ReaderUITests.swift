@@ -52,6 +52,46 @@ final class ReaderUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [spanishFinished], timeout: 120), .completed)
     }
 
+    @MainActor func testReadingCollapsesVoiceAndEnlargesTextUntilStopped() {
+        let app = XCUIApplication()
+        app.launch()
+        let ready = app.staticTexts["modelStatus"]
+        let loaded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label IN %@", ["On-device speech ready", "Speech unavailable"]), object: ready)
+        XCTAssertEqual(XCTWaiter.wait(for: [loaded], timeout: 180), .completed)
+        XCTAssertEqual(ready.label, "On-device speech ready")
+        let editor = app.textViews["storyEditor"]
+        editor.tap()
+        editor.typeText("The night train left the station. Through the window, the lights of the city slowly faded into the dark. She opened her book and listened to the sound of the rain.")
+        app.buttons["dismissKeyboard"].tap()
+        let originalHeight = editor.frame.height
+        let originalWidth = editor.frame.width
+        let play = app.buttons["playPause"]
+        play.tap()
+        let playing = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "Pause"), object: play)
+        XCTAssertEqual(XCTWaiter.wait(for: [playing], timeout: 30), .completed)
+        XCTAssertFalse(app.buttons["languagePicker"].exists)
+        XCTAssertFalse(app.buttons["voicePicker"].exists)
+        XCTAssertFalse(app.buttons["previewVoice"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["voiceSummary"].exists)
+        XCTAssertGreaterThan(editor.frame.height * editor.frame.width, originalHeight * originalWidth * 1.1)
+        if screenBounds().width < 600 { XCTAssertGreaterThan(editor.frame.height, originalHeight + 40) }
+        play.tap()
+        XCTAssertTrue(play.label.contains("Resume"))
+        XCTAssertTrue(app.descendants(matching: .any)["voiceSummary"].exists)
+        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screenshot.name = "Expanded reading text"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        app.buttons["stopPlayback"].tap()
+        XCTAssertTrue(app.buttons["languagePicker"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["previewVoice"].exists)
+        XCTAssertEqual(editor.frame.height, originalHeight, accuracy: 2)
+        app.buttons["previewVoice"].tap()
+        XCTAssertTrue(app.buttons["languagePicker"].exists, "Voice previews keep their selection controls available")
+        XCTAssertFalse(app.descendants(matching: .any)["voiceSummary"].exists)
+        app.buttons["stopPlayback"].tap()
+    }
+
     @MainActor private func screenBounds() -> CGRect {
         let image = XCUIScreen.main.screenshot().image
         let scale = UIScreen.main.scale
