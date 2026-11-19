@@ -1,0 +1,11 @@
+{
+  "runtimeRepository": "https://github.com/gradium-ai/xn-ptts",
+  "runtimeRevision": "ce2b35c09206596365d12eac1e6b0d485faca622",
+  "modelRepository": "https://huggingface.co/gradium/phonon-40m-multilingual",
+  "modelRevision": "1537ce46c64f42903e0d608b132ccb073dac46d2",
+  "voiceRepository": "https://huggingface.co/gradium/phonon-voices",
+  "voiceRevision": "0ee17205f254b5abc43b266c8a0f215565c352f7",
+  "modelLicense": "CC-BY-NC-4.0",
+  "exporter": "ptts example export_coreml, hub feature, --voices .voice-input",
+  "enabledAppLanguages": ["en", "es"]
+}

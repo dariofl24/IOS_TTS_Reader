@@ -1,0 +1,141 @@
+diff --git a/ios/PhononTTS/Sources/PhononTTS/PhononPlayer.swift b/ios/PhononTTS/Sources/PhononTTS/PhononPlayer.swift
+index dcdb88d..c22689f 100644
+--- a/ios/PhononTTS/Sources/PhononTTS/PhononPlayer.swift
++++ b/ios/PhononTTS/Sources/PhononTTS/PhononPlayer.swift
+@@ -1,19 +1,22 @@
+ import AVFoundation
++import Foundation
+ 
+-/// Plays Phonon's audio as it arrives, so sound starts with the first chunk rather than after
+-/// the last.
+-///
+-/// ```swift
+-/// let player = try PhononPlayer()
+-/// try await player.play(phonon.stream("Hello there."))
+-/// ```
+-///
+-/// On iOS it sets the shared audio session to `.playback` unless told not to; an app that
+-/// manages its own session should pass `configureSession: false`.
++/// Plays Phonon's streaming mono PCM. Reader's local extension adds pausing and
++/// data-played-back accounting; `play` still returns when generation ends.
+ public final class PhononPlayer: @unchecked Sendable {
+     private let engine = AVAudioEngine()
+     private let node = AVAudioPlayerNode()
+     private let format = AVAudioFormat(standardFormatWithSampleRate: Phonon.sampleRate, channels: 1)!
++    private let controlLock = NSRecursiveLock()
++    private let stateLock = NSLock()
++    private var epoch: UInt64 = 0
++    private var scheduled: Int64 = 0
++    private var completed: Int64 = 0
++    private var paused = false
++
++    public var playedFrames: Int64 { stateLock.withLock { completed } }
++    public var scheduledFrames: Int64 { stateLock.withLock { scheduled } }
++    public var isPaused: Bool { stateLock.withLock { paused } }
+ 
+     public init(configureSession: Bool = true) throws {
+         #if os(iOS)
+@@ -25,7 +28,6 @@ public final class PhononPlayer: @unchecked Sendable {
+         engine.attach(node)
+         engine.connect(node, to: engine.mainMixerNode, format: format)
+         try engine.start()
+-        node.play()
+     }
+ 
+     deinit {
+@@ -33,29 +35,81 @@ public final class PhononPlayer: @unchecked Sendable {
+         engine.stop()
+     }
+ 
+-    /// Queue samples to play after whatever is already queued. Safe from any thread.
++    /// Safe from any thread. Frames count as played only after reaching the output.
+     public func enqueue(_ samples: [Float]) {
+         guard !samples.isEmpty,
+-              let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count))
+-        else { return }
+-        buf.frameLength = AVAudioFrameCount(samples.count)
+-        samples.withUnsafeBufferPointer { buf.floatChannelData![0].update(from: $0.baseAddress!, count: samples.count) }
+-        node.scheduleBuffer(buf)
++              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)) else { return }
++        buffer.frameLength = AVAudioFrameCount(samples.count)
++        samples.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!, count: samples.count) }
++        controlLock.withLock {
++            let count = Int64(samples.count)
++            let identity = stateLock.withLock {
++                scheduled += count
++                return epoch
++            }
++            node.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
++                guard let self else { return }
++                self.stateLock.withLock {
++                    guard self.epoch == identity else { return }
++                    self.completed += count
++                }
++            }
++            if !stateLock.withLock({ paused }) && !node.isPlaying { node.play() }
++        }
+     }
+ 
+-    /// Play a stream as it is generated. Returns when the stream ends; the last chunks may
+-    /// still be playing. Keep this player alive until playback finishes.
+-    /// Cancel the calling task to stop the stream, and call `stop()` to clear scheduled audio.
+     public func play(_ stream: AsyncThrowingStream<[Float], Error>) async throws {
+         for try await chunk in stream {
+-            enqueue(chunk)
++            try controlLock.withLock {
++                // Cancel + stop must be atomic against accepting an old chunk.
++                // If Stop wins the lock, cancellation rejects the enqueue; if
++                // this wins, Stop clears this buffer before returning.
++                try Task.checkCancellation()
++                enqueue(chunk)
++            }
++        }
++        try Task.checkCancellation()
++    }
++
++    public func pause() {
++        controlLock.withLock {
++            stateLock.withLock { paused = true }
++            node.pause()
++        }
++    }
++
++    public func resume() throws {
++        try controlLock.withLock {
++            if !engine.isRunning { try engine.start() }
++            let pending = stateLock.withLock {
++                paused = false
++                return completed < scheduled
++            }
++            if pending { node.play() }
++        }
++    }
++
++    /// Unlike `play`, this waits for audible completion, including a paused tail.
++    /// Cancellation must accompany `stop()` when abandoning an utterance.
++    public func waitUntilDrained() async throws {
++        while true {
++            try Task.checkCancellation()
++            if stateLock.withLock({ completed >= scheduled }) { return }
++            try await Task.sleep(for: .milliseconds(20))
+         }
+     }
+ 
+-    /// Drop everything queued and go quiet. Also cancel the playback task to stop generation;
+-    /// otherwise it can enqueue more audio. Playing again after this works as before.
+     public func stop() {
+-        node.stop()
+-        node.play()
++        controlLock.withLock {
++            // AVAudioPlayerNode.stop synchronously waits on its callback queue.
++            // Never hold stateLock while calling it: callbacks also need that lock.
++            stateLock.withLock {
++                epoch &+= 1
++                scheduled = 0
++                completed = 0
++                paused = false
++            }
++            node.stop()
++        }
+     }
+ }

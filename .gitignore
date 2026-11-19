@@ -1,0 +1,14 @@
+.DS_Store
+.build/
+.build-logs/
+.tools/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+Models/*
+!Models/.gitkeep
+# Upstream checkout and compiled core are recreated using README.md.
+Vendor/xn-ptts/
+.model-export*/
+.voice-input/
+.verification-build/

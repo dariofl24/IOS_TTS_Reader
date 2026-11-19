@@ -1,0 +1,374 @@
+[
+  {
+    "name": "Zoey",
+    "language": "en",
+    "locale": "en-us",
+    "gender": "female"
+  },
+  {
+    "name": "Juniper",
+    "language": "en",
+    "locale": "en-us",
+    "gender": "female"
+  },
+  {
+    "name": "Everly",
+    "language": "en",
+    "locale": "en-us",
+    "gender": "female"
+  },
+  {
+    "name": "Harper",
+    "language": "en",
+    "locale": "en-us",
+    "gender": "female"
+  },
+  {
+    "name": "Hadley",
+    "language": "en",
+    "locale": "en-us",
+    "gender": "female"
+  },
+  {
+    "name": "Delia",
+    "language": "en",
+    "locale": "en-us",
+    "gender": "female"
+  },
+  {
+    "name": "Easton",
+    "language": "en",
+    "locale": "en-us",
+    "gender": "male"
+  },
+  {
+    "name": "Micah",
+    "language": "en",
+    "locale": "en-us",
+    "gender": "male"
+  },
+  {
+    "name": "Trevor",
+    "language": "en",
+    "locale": "en-us",
+    "gender": "male"
+  },
+  {
+    "name": "Russell",
+    "language": "en",
+    "locale": "en-us",
+    "gender": "male"
+  },
+  {
+    "name": "Preston",
+    "language": "en",
+    "locale": "en-us",
+    "gender": "male"
+  },
+  {
+    "name": "Miles",
+    "language": "en",
+    "locale": "en-us",
+    "gender": "male"
+  },
+  {
+    "name": "Maeve",
+    "language": "en",
+    "locale": "en-gb",
+    "gender": "female"
+  },
+  {
+    "name": "Freya",
+    "language": "en",
+    "locale": "en-gb",
+    "gender": "female"
+  },
+  {
+    "name": "Pippa",
+    "language": "en",
+    "locale": "en-gb",
+    "gender": "female"
+  },
+  {
+    "name": "Elodie-Rose",
+    "language": "en",
+    "locale": "en-gb",
+    "gender": "female"
+  },
+  {
+    "name": "Imogen",
+    "language": "en",
+    "locale": "en-gb",
+    "gender": "female"
+  },
+  {
+    "name": "Lottie",
+    "language": "en",
+    "locale": "en-gb",
+    "gender": "female"
+  },
+  {
+    "name": "Alfie",
+    "language": "en",
+    "locale": "en-gb",
+    "gender": "male"
+  },
+  {
+    "name": "Hugh",
+    "language": "en",
+    "locale": "en-gb",
+    "gender": "male"
+  },
+  {
+    "name": "Edwin",
+    "language": "en",
+    "locale": "en-gb",
+    "gender": "male"
+  },
+  {
+    "name": "Spencer",
+    "language": "en",
+    "locale": "en-gb",
+    "gender": "male"
+  },
+  {
+    "name": "Toby",
+    "language": "en",
+    "locale": "en-gb",
+    "gender": "male"
+  },
+  {
+    "name": "Teddy",
+    "language": "en",
+    "locale": "en-gb",
+    "gender": "male"
+  },
+  {
+    "name": "Noa",
+    "language": "es",
+    "locale": "es-es",
+    "gender": "female"
+  },
+  {
+    "name": "Lucía-Sol",
+    "language": "es",
+    "locale": "es-es",
+    "gender": "female"
+  },
+  {
+    "name": "Candela",
+    "language": "es",
+    "locale": "es-es",
+    "gender": "female"
+  },
+  {
+    "name": "Celia",
+    "language": "es",
+    "locale": "es-es",
+    "gender": "female"
+  },
+  {
+    "name": "Alba",
+    "language": "es",
+    "locale": "es-es",
+    "gender": "female"
+  },
+  {
+    "name": "Alicia",
+    "language": "es",
+    "locale": "es-es",
+    "gender": "female"
+  },
+  {
+    "name": "Marcos",
+    "language": "es",
+    "locale": "es-es",
+    "gender": "male"
+  },
+  {
+    "name": "Borja",
+    "language": "es",
+    "locale": "es-es",
+    "gender": "male"
+  },
+  {
+    "name": "Iker",
+    "language": "es",
+    "locale": "es-es",
+    "gender": "male"
+  },
+  {
+    "name": "Nuno",
+    "language": "es",
+    "locale": "es-es",
+    "gender": "male"
+  },
+  {
+    "name": "Izan",
+    "language": "es",
+    "locale": "es-es",
+    "gender": "male"
+  },
+  {
+    "name": "Guillermo",
+    "language": "es",
+    "locale": "es-es",
+    "gender": "male"
+  },
+  {
+    "name": "Rebeca",
+    "language": "es",
+    "locale": "es-mx",
+    "gender": "female"
+  },
+  {
+    "name": "Regina",
+    "language": "es",
+    "locale": "es-mx",
+    "gender": "female"
+  },
+  {
+    "name": "Danae",
+    "language": "es",
+    "locale": "es-mx",
+    "gender": "female"
+  },
+  {
+    "name": "Azucena",
+    "language": "es",
+    "locale": "es-mx",
+    "gender": "female"
+  },
+  {
+    "name": "Jimena",
+    "language": "es",
+    "locale": "es-mx",
+    "gender": "female"
+  },
+  {
+    "name": "Ximena",
+    "language": "es",
+    "locale": "es-mx",
+    "gender": "female"
+  },
+  {
+    "name": "Lalo",
+    "language": "es",
+    "locale": "es-mx",
+    "gender": "male"
+  },
+  {
+    "name": "Aldo",
+    "language": "es",
+    "locale": "es-mx",
+    "gender": "male"
+  },
+  {
+    "name": "Yael",
+    "language": "es",
+    "locale": "es-mx",
+    "gender": "male"
+  },
+  {
+    "name": "Ulises",
+    "language": "es",
+    "locale": "es-mx",
+    "gender": "male"
+  },
+  {
+    "name": "Leonel",
+    "language": "es",
+    "locale": "es-mx",
+    "gender": "male"
+  },
+  {
+    "name": "Nico",
+    "language": "es",
+    "locale": "es-mx",
+    "gender": "male"
+  },
+  {
+    "name": "Bryony",
+    "language": "en",
+    "locale": "en-gb",
+    "gender": "female"
+  },
+  {
+    "name": "Nerea",
+    "language": "es",
+    "locale": "es-es",
+    "gender": "female"
+  },
+  {
+    "name": "Captain Silas Blackwater",
+    "language": "en",
+    "locale": "characters",
+    "gender": null
+  },
+  {
+    "name": "Morwenna of the Deep",
+    "language": "en",
+    "locale": "characters",
+    "gender": null
+  },
+  {
+    "name": "Old Mortlake",
+    "language": "en",
+    "locale": "characters",
+    "gender": null
+  },
+  {
+    "name": "Azgorath",
+    "language": "en",
+    "locale": "characters",
+    "gender": null
+  },
+  {
+    "name": "Fennick the Young Elf",
+    "language": "en",
+    "locale": "characters",
+    "gender": null
+  },
+  {
+    "name": "The Thing Under the Stairs",
+    "language": "en",
+    "locale": "characters",
+    "gender": null
+  },
+  {
+    "name": "Vyrmathrax the Ancient",
+    "language": "en",
+    "locale": "characters",
+    "gender": null
+  },
+  {
+    "name": "Grub the Ogre",
+    "language": "en",
+    "locale": "characters",
+    "gender": null
+  },
+  {
+    "name": "Master Aldric",
+    "language": "en",
+    "locale": "characters",
+    "gender": null
+  },
+  {
+    "name": "The Snow Queen",
+    "language": "en",
+    "locale": "characters",
+    "gender": null
+  },
+  {
+    "name": "Sir Bramwell",
+    "language": "en",
+    "locale": "characters",
+    "gender": null
+  },
+  {
+    "name": "Fairy Godmother",
+    "language": "en",
+    "locale": "characters",
+    "gender": null
+  }
+]

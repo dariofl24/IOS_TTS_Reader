@@ -1,0 +1,113 @@
+# Phonon Reader
+
+Native SwiftUI Reader for **iOS 18+**, supporting iPhone and iPad. Speech runs entirely on the device using Gradium Phonon and Core ML. The app needs no Ollama server, network connection, account, or runtime model download.
+
+Open **PhononReader.xcodeproj**, select **PhononReader**, and run on an Apple-silicon iOS simulator. To run on an iPhone, select your development team in Signing & Capabilities. This checkout already contains the built XCFramework and exported multilingual Models folder.
+
+## Reader features
+
+- Paste/edit text, clear it, or import `.txt`, `.md`, and `.markdown` from Files. File drop is supported on iPad.
+- English and Spanish speech, with 62 bundled catalog voices. Zoey and Noa are the defaults when available.
+- Read from the text cursor, or use From Start. Speech normalization removes Markdown and normalizes punctuation; the editor retains the original text.
+- Pause, resume, stop, passage highlights and progress driven by actual audio playback.
+- Preview the selected voice or compare voices with a custom sample of up to 500 characters.
+- Background audio, lock-screen play/pause/stop, interruption handling and headphone-disconnect pausing. Resume is always explicit after an interruption.
+- Light/dark appearance, Dynamic Type and accessibility labels.
+
+The Batch page, audio-file generation, WAV export and downloads are deliberately excluded.
+
+## Build the two Phonon pieces from source
+
+The authoritative upstream instructions are [Vendor/xn-ptts/ios/PhononTTS/README.md](Vendor/xn-ptts/ios/PhononTTS/README.md). This app uses that directory as a **local Swift package**, links its `ptts` product and imports `PhononTTS`. It does not use the repository-root release package.
+
+Upstream source revision: `ce2b35c09206596365d12eac1e6b0d485faca622`.
+
+Rust is installed locally under `.tools`. The scripts use it without modifying your shell startup files. If restoring this project without `.tools`, install Rust using [rustup](https://rustup.rs) or repeat the workspace-local installation:
+
+```sh
+mkdir -p .tools
+curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs -o .tools/rustup-init.sh
+CARGO_HOME="$PWD/.tools/cargo" RUSTUP_HOME="$PWD/.tools/rustup" \
+  sh .tools/rustup-init.sh -y --profile minimal --no-modify-path
+```
+
+If restoring without the upstream checkout:
+
+```sh
+git clone https://github.com/gradium-ai/xn-ptts.git Vendor/xn-ptts
+git -C Vendor/xn-ptts checkout ce2b35c09206596365d12eac1e6b0d485faca622
+git -C Vendor/xn-ptts apply "$PWD/docs/phonon-player.patch"
+```
+
+Build the compiled core:
+
+```sh
+./scripts/build-phonon.sh
+```
+
+This invokes upstream `./ios/build-xcframework.sh` and builds arm64 iPhone, simulator, Mac and Catalyst libraries. All app configurations exclude `x86_64`.
+
+Accept the [multilingual model terms](https://huggingface.co/gradium/phonon-40m-multilingual), then authenticate using `hf auth login` in your terminal. Authentication is needed for export only. Never place a token in the app or project files.
+
+```sh
+./scripts/export-models.sh
+```
+
+This downloads the pinned English/Spanish catalog embeddings, runs the `export_coreml` example with the pinned multilingual checkpoint and `--voices`, verifies exported sizes and SHA-256 hashes, and replaces `Models` only after a complete export. Existing models are retained under `.build-logs` as a backup. It also regenerates the bundled voice metadata.
+
+The equivalent exporter invocation, from the Phonon checkout after sourcing `scripts/environment.sh`, is:
+
+```sh
+cargo run --release -p ptts --example export_coreml --features hub -- \
+  --model hf://gradium/phonon-40m-multilingual@1537ce46c64f42903e0d608b132ccb073dac46d2 \
+  --voices /path/to/ios_codex/.voice-input /path/to/export/Models
+```
+
+`Models` is a **PBXFileReference with file type `folder`** in Copy Bundle Resources. It is not an Xcode synchronized folder or a group of model resources. Do not replace this with automatically compiled Core ML model build inputs: the built app must retain one Models folder with `.mlpackage` files inside. Installation copies it to writable Application Support before loading; first load compiles it there. The model bundle is approximately 134 MiB before installed/compiled copies.
+
+`python3 scripts/generate-project.py` deterministically recreates the checked-in Xcode project and shared scheme if sources/resources are added. It requires no XcodeGen installation.
+
+## Verify
+
+```sh
+swift test
+xcodebuild -project PhononReader.xcodeproj -scheme PhononReader \
+  -configuration Debug -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project PhononReader.xcodeproj -scheme PhononReader \
+  -configuration Release -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project PhononReader.xcodeproj -scheme PhononReader \
+  -configuration Release -destination 'generic/platform=iOS' \
+  -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build
+```
+
+For UI tests, use the shared scheme and an available arm64 simulator:
+
+```sh
+xcodebuild -project PhononReader.xcodeproj -scheme PhononReader \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  -derivedDataPath DerivedData -parallel-testing-enabled NO test
+```
+
+The UI suite uses real bundled models for English/Spanish playback and tests editor/voice-comparison behavior. A separate Debug-only launch argument exercises missing-model recovery without altering resources. The first real load can take substantially longer than subsequent launches. The simulator uses Phonon's CPU compute mode; an iPhone uses the Neural Engine.
+
+Inspect bundled resources after each build:
+
+```sh
+python3 scripts/verify-models.py DerivedData/Build/Products/Debug-iphonesimulator/PhononReader.app/Models
+```
+
+See [docs/VALIDATION.md](docs/VALIDATION.md) for observed test results and remaining physical-device checks.
+
+## Implementation
+
+`ReaderCore` contains source-mapped text normalization, voice metadata and the tested playback controller. `PhononReader` contains the SwiftUI interface, wrapped UIKit text editor and Phonon/audio-session integration. The long-lived app model retains both Phonon and PhononPlayer. Stop cancels the playback task and clears scheduled audio; a new session awaits the previous task before configuring the same model/player.
+
+Each passage streams through `player.play(tts.stream(text))`, followed by audio draining. Generation is bounded to a single passage (maximum 350 UTF-16 units), avoiding whole-document audio caching. Passage pauses match the web Reader: 50 ms within a paragraph, 250 ms at paragraph ends. Editing/replacing text or changing language/voice stops the current reading or preview.
+
+The local PhononPlayer extension adds pause/resume, played/scheduled frame counts, and cancellable draining. It retains upstream streaming behavior: `play` ends when generation finishes, while `waitUntilDrained` waits for output. Frame accounting uses `.dataPlayedBack` callbacks rather than generated audio length. Separate audio-control and callback-state locks avoid a stop/callback deadlock. The patch is recorded at [docs/phonon-player.patch](docs/phonon-player.patch).
+
+## Licensing
+
+Phonon runtime code is MIT or Apache-2.0; see the upstream checkout's license files. The multilingual model weights use **CC BY-NC 4.0**, separate from the code license. The model is intended here for personal/noncommercial use; the login/access flow does not grant commercial rights. Model and voice source revisions and catalog attribution are recorded under `docs`. Consult Gradium's model and voice repository terms before distributing the app or its bundled assets.
