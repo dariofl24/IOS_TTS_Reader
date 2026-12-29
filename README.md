@@ -2,7 +2,42 @@
 
 Native SwiftUI Reader for **iOS 18+**, supporting iPhone and iPad. Speech runs entirely on the device using Gradium Phonon and Core ML. The app needs no Ollama server, network connection, account, or runtime model download.
 
-Open **PhononReader.xcodeproj**, select **PhononReader**, and run on an Apple-silicon iOS simulator. To run on an iPhone, select your development team in Signing & Capabilities. This checkout already contains the built XCFramework and exported multilingual Models folder.
+This checkout already contains the built XCFramework and exported multilingual Models folder.
+
+## Run on an iOS simulator
+
+Xcode 27 shows simulators in **Device Hub**. [Apple’s guide to running apps on simulated devices](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices)
+
+1. Open `PhononReader.xcodeproj` in Xcode on an Apple-silicon Mac.
+2. Select the **PhononReader** scheme and choose **iPhone 13** (or another iOS simulator) from the run destination menu.
+3. Choose **Product > Run** (⌘R). Xcode builds and launches the app, then opens the simulator in a compact Device Hub window.
+
+If the iOS runtime is missing, install it in **Xcode > Settings > Components**. If the runtime is installed but your device is missing, choose **Manage Devices…** from the run destination menu and use **Add Device** in Device Hub to create it. [Apple’s Device Hub guide](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub/)
+
+### Run from Terminal
+
+From the repository root, list available simulators and copy the UUID of the device you want.
+
+```sh
+xcrun simctl list devices available
+```
+
+Replace `PASTE_SIMULATOR_UUID_HERE` with the UUID you copied, then run the block.
+
+```sh
+SIMULATOR_ID='PASTE_SIMULATOR_UUID_HERE'
+xcodebuild -project PhononReader.xcodeproj -scheme PhononReader \
+  -configuration Debug -destination "id=$SIMULATOR_ID" \
+  -derivedDataPath DerivedData build &&
+xcrun simctl bootstatus "$SIMULATOR_ID" -b &&
+xcrun simctl install "$SIMULATOR_ID" \
+  DerivedData/Build/Products/Debug-iphonesimulator/PhononReader.app &&
+xcrun simctl launch "$SIMULATOR_ID" com.darioflores.PhononReader
+```
+
+To see the app after launching with `simctl`, choose **Xcode > Open Developer Tool > Device Hub** and select the booted simulator. Click **Switch to compact window** for a standalone device window.
+
+To run on a physical iPhone, select your development team in **Signing & Capabilities**.
 
 ## Reader features
 

@@ -2,6 +2,8 @@
 
 Environment: Apple silicon; macOS 26.5.2; Xcode 26.6; Swift 6.3.3; iOS 26.5 SDK/runtime. All app configurations target **iOS 18.0**. An iOS 18 simulator runtime is not installed, so runtime checks use iOS 26.5.
 
+For current Xcode 27 launch instructions, see [Run on an iOS simulator](../README.md#run-on-an-ios-simulator).
+
 ## Build and resource verification
 
 | Check | Result |
