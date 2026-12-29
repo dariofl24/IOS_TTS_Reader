@@ -1,0 +1,841 @@
+{
+ "en": [
+  {
+   "from": "*09.58.",
+   "to": "*Nine fifty-eight.",
+   "mode": "literal"
+  },
+  {
+   "from": "*10.04.",
+   "to": "*Ten oh four.",
+   "mode": "literal"
+  },
+  {
+   "from": "Children (2)",
+   "to": "Children, two,",
+   "mode": "literal"
+  },
+  {
+   "from": "(Pause, approx. 2 min.)",
+   "to": "(Pause, approximately two minutes.)",
+   "mode": "literal"
+  },
+  {
+   "from": "(approx. 36 min)",
+   "to": "(approximately thirty-six minutes)",
+   "mode": "literal"
+  },
+  {
+   "from": "1931 to 2019",
+   "to": "nineteen thirty-one to twenty nineteen",
+   "mode": "literal"
+  },
+  {
+   "from": "the 55",
+   "to": "the fifty-five",
+   "mode": "literal"
+  },
+  {
+   "from": "*RF:",
+   "to": "*R F:",
+   "mode": "literal"
+  },
+  {
+   "from": "*TI:",
+   "to": "*T I:",
+   "mode": "literal"
+  },
+  {
+   "from": "TI thumb",
+   "to": "T I thumb",
+   "mode": "literal"
+  },
+  {
+   "from": "RF hand",
+   "to": "R F hand",
+   "mode": "literal"
+  },
+  {
+   "from": "ICE 1006",
+   "to": "I C E ten oh six",
+   "mode": "literal"
+  },
+  {
+   "from": "3847",
+   "to": "thirty-eight forty-seven",
+   "mode": "literal"
+  },
+  {
+   "from": "the 22",
+   "to": "the twenty-two",
+   "mode": "literal"
+  },
+  {
+   "from": "around 740",
+   "to": "around seven forty",
+   "mode": "literal"
+  },
+  {
+   "from": "+14%",
+   "to": "plus fourteen per cent",
+   "mode": "literal"
+  },
+  {
+   "from": "+9%",
+   "to": "plus nine per cent",
+   "mode": "literal"
+  },
+  {
+   "from": "+6%",
+   "to": "plus six per cent",
+   "mode": "literal"
+  },
+  {
+   "from": "0.4 degrees",
+   "to": "zero point four degrees",
+   "mode": "literal"
+  },
+  {
+   "from": "seat 2A",
+   "to": "seat two A",
+   "mode": "literal"
+  },
+  {
+   "from": "in 14C",
+   "to": "in fourteen C",
+   "mode": "literal"
+  },
+  {
+   "from": "Parkhaus P3",
+   "to": "Parkhaus P three",
+   "mode": "literal"
+  },
+  {
+   "from": "C-41",
+   "to": "C forty-one",
+   "mode": "literal"
+  },
+  {
+   "from": "Igla-S",
+   "to": "Igla S",
+   "mode": "literal"
+  },
+  {
+   "from": "AUTHOR’S NOTE",
+   "to": "Author’s Note",
+   "mode": "literal"
+  },
+  {
+   "from": "MR. [redacted]",
+   "to": "Mister Redacted",
+   "mode": "literal"
+  },
+  {
+   "from": "MİT",
+   "to": "M I T",
+   "mode": "literal"
+  },
+  {
+   "from": "BfV",
+   "to": "B F V",
+   "mode": "literal"
+  },
+  {
+   "from": "OK?",
+   "to": "okay?",
+   "mode": "literal"
+  },
+  {
+   "from": "HON Circle",
+   "to": "Hon Circle",
+   "mode": "literal"
+  },
+  {
+   "from": "U.S.",
+   "to": "U S",
+   "mode": "literal"
+  },
+  {
+   "from": "Class IV",
+   "to": "Class Four",
+   "mode": "literal"
+  },
+  {
+   "from": "TIRASPOL / KAMIANKA DISTRICT / ODESA RING",
+   "to": "Tiraspol, Kamianka District, Odesa Ring",
+   "mode": "literal"
+  },
+  {
+   "from": "The Professions Of Silence",
+   "to": "The Professions of Silence",
+   "mode": "literal"
+  },
+  {
+   "from": "Pirie",
+   "to": "Peery",
+   "mode": "word"
+  },
+  {
+   "from": "Raikes",
+   "to": "Rakes",
+   "mode": "word"
+  },
+  {
+   "from": "Leyton",
+   "to": "Layton",
+   "mode": "word"
+  },
+  {
+   "from": "Haringey",
+   "to": "Harringay",
+   "mode": "word"
+  },
+  {
+   "from": "née",
+   "to": "nay",
+   "mode": "word"
+  },
+  {
+   "from": "Václavské náměstí",
+   "to": "Vahtslavskeh Nahmyestee",
+   "mode": "word"
+  },
+  {
+   "from": "Pont de l’Archevêché",
+   "to": "Pon duh Larshuh-vay-shay",
+   "mode": "word"
+  },
+  {
+   "from": "Parvis Notre-Dame",
+   "to": "Parvee Notruh-Dahm",
+   "mode": "word"
+  },
+  {
+   "from": "Bundesgrenzschutz",
+   "to": "Boondes-grents-shoots",
+   "mode": "word"
+  },
+  {
+   "from": "Bundeskriminalamt",
+   "to": "Boondes-kriminal-amt",
+   "mode": "word"
+  },
+  {
+   "from": "Bundespolizei",
+   "to": "Boondes-poli-tsy",
+   "mode": "word"
+  },
+  {
+   "from": "Bundeswehr",
+   "to": "Boondes-vair",
+   "mode": "word"
+  },
+  {
+   "from": "Bundestag",
+   "to": "Boondes-tahg",
+   "mode": "word"
+  },
+  {
+   "from": "Meldebehörde",
+   "to": "Melde-buh-hurde",
+   "mode": "word"
+  },
+  {
+   "from": "Charme-Akte",
+   "to": "Sharm-Akteh",
+   "mode": "word"
+  },
+  {
+   "from": "Cartier-Bresson",
+   "to": "Kartee-ay Bresson",
+   "mode": "word"
+  },
+  {
+   "from": "Vaszary",
+   "to": "Vahsahree",
+   "mode": "word"
+  },
+  {
+   "from": "Reinhardt",
+   "to": "Rine-hart",
+   "mode": "word"
+  },
+  {
+   "from": "Liebling",
+   "to": "Leeb-ling",
+   "mode": "word"
+  },
+  {
+   "from": "Tübingen",
+   "to": "Tooebingen",
+   "mode": "word"
+  },
+  {
+   "from": "Köln",
+   "to": "Kurln",
+   "mode": "word"
+  },
+  {
+   "from": "Spargel",
+   "to": "Shpargel",
+   "mode": "word"
+  },
+  {
+   "from": "Tannhäuser",
+   "to": "Tann-hoyzer",
+   "mode": "word"
+  },
+  {
+   "from": "Soekarno-Hatta",
+   "to": "Soo-karno Hatta",
+   "mode": "word"
+  },
+  {
+   "from": "Wijaya",
+   "to": "Wee-jah-yah",
+   "mode": "word"
+  },
+  {
+   "from": "Chișinău",
+   "to": "Kishi-now",
+   "mode": "word"
+  },
+  {
+   "from": "Bălți",
+   "to": "Bults",
+   "mode": "word"
+  },
+  {
+   "from": "Vlaicu Pârcălab",
+   "to": "Vlycoo Purkuh-lab",
+   "mode": "word"
+  },
+  {
+   "from": "Ștefan cel Mare",
+   "to": "Shtefan chel Mahreh",
+   "mode": "word"
+  },
+  {
+   "from": "Buiucani",
+   "to": "Booyoo-kahn",
+   "mode": "word"
+  },
+  {
+   "from": "Arcul de Triumf",
+   "to": "Arkool deh Tree-oomf",
+   "mode": "word"
+  },
+  {
+   "from": "Karaköy",
+   "to": "Kara-koy",
+   "mode": "word"
+  },
+  {
+   "from": "Kadıköy",
+   "to": "Kaduh-koy",
+   "mode": "word"
+  },
+  {
+   "from": "Üsküdar",
+   "to": "Oos-koo-dar",
+   "mode": "word"
+  },
+  {
+   "from": "Cihangir",
+   "to": "Jee-hahn-geer",
+   "mode": "word"
+  },
+  {
+   "from": "Beyoğlu",
+   "to": "Bay-oh-loo",
+   "mode": "word"
+  },
+  {
+   "from": "Beşiktaş",
+   "to": "Beshick-tash",
+   "mode": "word"
+  },
+  {
+   "from": "Kasımpaşa",
+   "to": "Kassum-pasha",
+   "mode": "word"
+  },
+  {
+   "from": "Tarlabaşı",
+   "to": "Tarla-bashuh",
+   "mode": "word"
+  },
+  {
+   "from": "İstiklal",
+   "to": "Istik-lahl",
+   "mode": "word"
+  },
+  {
+   "from": "İncirlik",
+   "to": "In-jeer-lick",
+   "mode": "word"
+  },
+  {
+   "from": "Necatibey Caddesi",
+   "to": "Nejah-tee-bay Jahdessy",
+   "mode": "word"
+  },
+  {
+   "from": "Feriköy",
+   "to": "Ferry-koy",
+   "mode": "word"
+  },
+  {
+   "from": "Aydın",
+   "to": "Eye-dun",
+   "mode": "word"
+  },
+  {
+   "from": "Darzhavna Sigurnost",
+   "to": "Darzhav-na Seegoor-nost",
+   "mode": "word"
+  },
+  {
+   "from": "Petržalka",
+   "to": "Petr-zhalka",
+   "mode": "word"
+  },
+  {
+   "from": "Žilina",
+   "to": "Zhee-lina",
+   "mode": "word"
+  },
+  {
+   "from": "Devín",
+   "to": "Deh-veen",
+   "mode": "word"
+  },
+  {
+   "from": "Sculeni",
+   "to": "Skoo-len",
+   "mode": "word"
+  },
+  {
+   "from": "Mykolayovych",
+   "to": "Mikko-lah-yo-vich",
+   "mode": "word"
+  },
+  {
+   "from": "Yuriyovych",
+   "to": "Yooree-yo-vich",
+   "mode": "word"
+  },
+  {
+   "from": "Voloshyn",
+   "to": "Vo-lo-shin",
+   "mode": "word"
+  },
+  {
+   "from": "Kharkiv",
+   "to": "Har-kiv",
+   "mode": "word"
+  },
+  {
+   "from": "Pyatnitskaya",
+   "to": "Pyat-neets-kaya",
+   "mode": "word"
+  },
+  {
+   "from": "Andreyevich",
+   "to": "Andray-yevich",
+   "mode": "word"
+  },
+  {
+   "from": "Lazarenko",
+   "to": "Lazza-renko",
+   "mode": "word"
+  },
+  {
+   "from": "Nizhni Novgorod",
+   "to": "Nizh-nee Novgorod",
+   "mode": "word"
+  },
+  {
+   "from": "Neue Zürcher Zeitung",
+   "to": "Noy-uh Tsoorker Tsy-toong",
+   "mode": "word"
+  },
+  {
+   "from": "Düsseldorf",
+   "to": "Doosseldorf",
+   "mode": "word"
+  },
+  {
+   "from": "Škoda",
+   "to": "Shkoda",
+   "mode": "word"
+  },
+  {
+   "from": "Lübeck",
+   "to": "Loobeck",
+   "mode": "word"
+  },
+  {
+   "from": "Müller",
+   "to": "Mueller",
+   "mode": "word"
+  },
+  {
+   "from": "Zürich",
+   "to": "Tsoorick",
+   "mode": "word"
+  },
+  {
+   "from": "Strada București",
+   "to": "Strah-da Boocoo-resht",
+   "mode": "word"
+  },
+  {
+   "from": "maître d’",
+   "to": "metruh dee",
+   "mode": "word"
+  }
+ ],
+ "es": [
+  {
+   "from": "3847",
+   "to": "treinta y ocho cuarenta y siete",
+   "mode": "literal"
+  },
+  {
+   "from": "ICE 1006",
+   "to": "I C E diez cero seis",
+   "mode": "literal"
+  },
+  {
+   "from": "C-41",
+   "to": "C cuarenta y uno",
+   "mode": "literal"
+  },
+  {
+   "from": "Igla-S",
+   "to": "Igla Ese",
+   "mode": "literal"
+  },
+  {
+   "from": "BfV",
+   "to": "B F V",
+   "mode": "literal"
+  },
+  {
+   "from": "MİT",
+   "to": "M I T",
+   "mode": "literal"
+  },
+  {
+   "from": "HON Circle",
+   "to": "Hon Circle",
+   "mode": "literal"
+  },
+  {
+   "from": "Clase IV",
+   "to": "Clase cuatro",
+   "mode": "literal"
+  },
+  {
+   "from": "SR. [censurado]",
+   "to": "Señor Censurado",
+   "mode": "literal"
+  },
+  {
+   "from": "[censurado]",
+   "to": "censurado",
+   "mode": "literal"
+  },
+  {
+   "from": "TIRASPOL / DISTRITO DE KAMIANKA / ANILLO DE ODESA",
+   "to": "Tiraspol, distrito de Kamianka, anillo de Odesa",
+   "mode": "literal"
+  },
+  {
+   "from": "NOTA DEL AUTOR",
+   "to": "Nota del autor",
+   "mode": "literal"
+  },
+  {
+   "from": "Václavské náměstí",
+   "to": "Vátslavské Námiesti",
+   "mode": "word"
+  },
+  {
+   "from": "Pont de l’Archevêché",
+   "to": "Pon de Larshevesché",
+   "mode": "word"
+  },
+  {
+   "from": "Parvis Notre-Dame",
+   "to": "Parvi Notre Dam",
+   "mode": "word"
+  },
+  {
+   "from": "Bundesgrenzschutz",
+   "to": "Bundesgrentsshuts",
+   "mode": "word"
+  },
+  {
+   "from": "Bundespolizei",
+   "to": "Bundespolitsái",
+   "mode": "word"
+  },
+  {
+   "from": "Bundeswehr",
+   "to": "Bundesver",
+   "mode": "word"
+  },
+  {
+   "from": "Bundestag",
+   "to": "Bundestak",
+   "mode": "word"
+  },
+  {
+   "from": "Meldebehörde",
+   "to": "Meldebeherde",
+   "mode": "word"
+  },
+  {
+   "from": "Charme-Akte",
+   "to": "Sharme-Akte",
+   "mode": "word"
+  },
+  {
+   "from": "Cartier-Bresson",
+   "to": "Cartié Bresón",
+   "mode": "word"
+  },
+  {
+   "from": "Vaszary",
+   "to": "Vasari",
+   "mode": "word"
+  },
+  {
+   "from": "Reinhardt",
+   "to": "Rainjart",
+   "mode": "word"
+  },
+  {
+   "from": "Liebling",
+   "to": "Líbling",
+   "mode": "word"
+  },
+  {
+   "from": "Tübingen",
+   "to": "Tiubinguen",
+   "mode": "word"
+  },
+  {
+   "from": "Köln",
+   "to": "Koln",
+   "mode": "word"
+  },
+  {
+   "from": "Spargel",
+   "to": "Shpárguel",
+   "mode": "word"
+  },
+  {
+   "from": "Tannhäuser",
+   "to": "Tanhoiser",
+   "mode": "word"
+  },
+  {
+   "from": "Soekarno-Hatta",
+   "to": "Sukarno Hata",
+   "mode": "word"
+  },
+  {
+   "from": "Wijaya",
+   "to": "Uiyaya",
+   "mode": "word"
+  },
+  {
+   "from": "Chișinău",
+   "to": "Kishináu",
+   "mode": "word"
+  },
+  {
+   "from": "Bălți",
+   "to": "Belts",
+   "mode": "word"
+  },
+  {
+   "from": "Vlaicu Pârcălab",
+   "to": "Vláiku Pirkalab",
+   "mode": "word"
+  },
+  {
+   "from": "Ștefan cel Mare",
+   "to": "Shtefan chel Mare",
+   "mode": "word"
+  },
+  {
+   "from": "Buiucani",
+   "to": "Buiukán",
+   "mode": "word"
+  },
+  {
+   "from": "Arcul de Triumf",
+   "to": "Arkul de Triumf",
+   "mode": "word"
+  },
+  {
+   "from": "Karaköy",
+   "to": "Karakoi",
+   "mode": "word"
+  },
+  {
+   "from": "Kadıköy",
+   "to": "Kadikoi",
+   "mode": "word"
+  },
+  {
+   "from": "Üsküdar",
+   "to": "Uskudar",
+   "mode": "word"
+  },
+  {
+   "from": "Cihangir",
+   "to": "Yihanguir",
+   "mode": "word"
+  },
+  {
+   "from": "Beyoğlu",
+   "to": "Beyolu",
+   "mode": "word"
+  },
+  {
+   "from": "Beşiktaş",
+   "to": "Beshiktash",
+   "mode": "word"
+  },
+  {
+   "from": "Kasımpaşa",
+   "to": "Kasimpasha",
+   "mode": "word"
+  },
+  {
+   "from": "Tarlabaşı",
+   "to": "Tarlabashi",
+   "mode": "word"
+  },
+  {
+   "from": "İstiklal",
+   "to": "Istiklal",
+   "mode": "word"
+  },
+  {
+   "from": "İncirlik",
+   "to": "Inyirlik",
+   "mode": "word"
+  },
+  {
+   "from": "Necatibey Caddesi",
+   "to": "Nejatibei Yadesi",
+   "mode": "word"
+  },
+  {
+   "from": "Feriköy",
+   "to": "Ferikoi",
+   "mode": "word"
+  },
+  {
+   "from": "Aydın",
+   "to": "Aidín",
+   "mode": "word"
+  },
+  {
+   "from": "Darzhavna Sigurnost",
+   "to": "Darshavna Sigurnost",
+   "mode": "word"
+  },
+  {
+   "from": "Petržalka",
+   "to": "Petrshalka",
+   "mode": "word"
+  },
+  {
+   "from": "Žilina",
+   "to": "Shilina",
+   "mode": "word"
+  },
+  {
+   "from": "Sculeni",
+   "to": "Skuleni",
+   "mode": "word"
+  },
+  {
+   "from": "Mykolayovych",
+   "to": "Mikolayóvich",
+   "mode": "word"
+  },
+  {
+   "from": "Yuriyovych",
+   "to": "Yuriyóvich",
+   "mode": "word"
+  },
+  {
+   "from": "Voloshyn",
+   "to": "Voloshin",
+   "mode": "word"
+  },
+  {
+   "from": "Kharkiv",
+   "to": "Járkiv",
+   "mode": "word"
+  },
+  {
+   "from": "Pyatnitskaya",
+   "to": "Piatnítskaya",
+   "mode": "word"
+  },
+  {
+   "from": "Andreyevich",
+   "to": "Andréyevich",
+   "mode": "word"
+  },
+  {
+   "from": "Lazarenko",
+   "to": "Lasarenko",
+   "mode": "word"
+  },
+  {
+   "from": "Nizhni Novgorod",
+   "to": "Nishni Nóvgorod",
+   "mode": "word"
+  },
+  {
+   "from": "Neue Zürcher Zeitung",
+   "to": "Noie Tsiurcher Tsaitung",
+   "mode": "word"
+  },
+  {
+   "from": "Škoda",
+   "to": "Shkoda",
+   "mode": "word"
+  },
+  {
+   "from": "Lübeck",
+   "to": "Liubek",
+   "mode": "word"
+  },
+  {
+   "from": "Müller",
+   "to": "Miuler",
+   "mode": "word"
+  },
+  {
+   "from": "București",
+   "to": "Bucureshti",
+   "mode": "word"
+  },
+  {
+   "from": "maître d’",
+   "to": "metr",
+   "mode": "word"
+  }
+ ]
+}

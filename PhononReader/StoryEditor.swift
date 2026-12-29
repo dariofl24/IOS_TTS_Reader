@@ -30,6 +30,19 @@ struct StoryEditor: UIViewRepresentable {
         context.coordinator.parent = self
         context.coordinator.isUpdating = true
         defer { context.coordinator.isUpdating = false }
+        if view.isEditable != !model.isOptimizing {
+            // Changing editability may resign first responder and ask SwiftUI
+            // for its responder graph. Do it after this graph update returns,
+            // using the latest state so obsolete tasks cannot re-enable editing.
+            let model = model
+            Task { @MainActor [weak view, weak model] in
+                guard let view, let model else { return }
+                let editable = !model.isOptimizing
+                guard view.isEditable != editable else { return }
+                if !editable && view.isFirstResponder { view.resignFirstResponder() }
+                view.isEditable = editable
+            }
+        }
         if view.text != model.text {
             view.text = model.text
             let cursor = min(model.cursorUTF16, view.text.utf16.count)

@@ -31,14 +31,15 @@ test_group = add('test-group', 'PBXGroup', children=test_files, path='PhononRead
 app_product = add('app-product','PBXFileReference', explicitFileType='wrapper.application', includeInIndex='0', path='PhononReader.app', sourceTree='BUILT_PRODUCTS_DIR')
 test_product = add('test-product','PBXFileReference', explicitFileType='wrapper.cfbundle', includeInIndex='0', path='PhononReaderUITests.xctest', sourceTree='BUILT_PRODUCTS_DIR')
 products = add('products', 'PBXGroup', children=[app_product,test_product], name='Products', sourceTree='<group>')
-main = add('main-group','PBXGroup', children=[app_group,test_group,models,products], sourceTree='<group>')
+prompt = add('optimization-prompt', 'PBXFileReference', lastKnownFileType='net.daringfireball.markdown', path='tts_enhance.md', sourceTree='<group>')
+main = add('main-group','PBXGroup', children=[app_group,test_group,models,prompt,products], sourceTree='<group>')
 core_package=add('reader-package','XCLocalSwiftPackageReference', relativePath='.')
 phonon_package=add('phonon-package','XCLocalSwiftPackageReference', relativePath='Vendor/xn-ptts/ios/PhononTTS')
 core_product=add('reader-library','XCSwiftPackageProductDependency', package=core_package, productName='ReaderCore')
 phonon_product=add('phonon-library','XCSwiftPackageProductDependency', package=phonon_package, productName='ptts')
 app_builds=[add('source-'+p.name,'PBXBuildFile', fileRef=r) for p,r in zip(app_sources,app_files)]
 test_builds=[add('test-source-'+p.name,'PBXBuildFile', fileRef=r) for p,r in zip(test_sources,test_files)]
-resources=[add('resource-'+name,'PBXBuildFile',fileRef=r) for name,r in [('assets',asset),('models',models),('voices',voice_metadata)]]
+resources=[add('resource-'+name,'PBXBuildFile',fileRef=r) for name,r in [('assets',asset),('models',models),('voices',voice_metadata),('optimization-prompt',prompt)]]
 libraries=[add('link-'+name,'PBXBuildFile',productRef=r) for name,r in [('core',core_product),('phonon',phonon_product)]]
 def phase(name,isa,files): return add(name,isa,buildActionMask='2147483647',files=files,runOnlyForDeploymentPostprocessing='0')
 app_phases=[phase('app-sources','PBXSourcesBuildPhase',app_builds),phase('app-frameworks','PBXFrameworksBuildPhase',libraries),phase('app-resources','PBXResourcesBuildPhase',resources)]
