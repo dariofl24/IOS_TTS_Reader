@@ -1,6 +1,6 @@
 # My TTS Reader
 
-Native SwiftUI Reader for **iOS 18+**, supporting iPhone and iPad. Speech runs entirely on the device using Gradium Phonon and Core ML. The app needs no Ollama server, network connection, account, or runtime model download.
+Native SwiftUI Reader for **iOS 18+**, supporting iPhone and iPad. Speech runs entirely on the device using Gradium Phonon and Core ML. Ordinary speech needs no Ollama server, network connection, account, or runtime model download. Optional text optimization uses Apple Intelligence on supported devices and bundled local English/Spanish rules elsewhere.
 
 This checkout already contains the built XCFramework and exported multilingual Models folder.
 
@@ -51,6 +51,18 @@ To run on a physical iPhone, select your development team in **Signing & Capabil
 - Light/dark appearance, Dynamic Type and accessibility labels.
 
 The Batch page, audio-file generation, WAV export and downloads are deliberately excluded.
+
+## Optimize TTS
+
+Tap **Optimize TTS** above the editor to prepare text using the bundled `tts_enhance.md` prompt. On supported iOS 26+ devices with Apple Intelligence enabled and its model ready, preparation runs on-device. Review the converted text, then tap Play. **Restore Original** recovers the source; **View Report** shows the model’s flags separately from speech. Editing clears an outdated report.
+
+Long documents are processed in order with fresh model sessions and context budgeting. Sentence boundaries are preserved. If the Apple model cannot complete the request (including an oversized sentence or an incorrectly formatted answer), the app automatically prepares the entire original text using the local rules instead. The report identifies this fallback. The model can still make editorial mistakes, so review its output.
+
+When Apple Intelligence is unavailable (including iOS 18 devices), **Optimize TTS** automatically runs bundled local preparation scripts using the selected English/Spanish language. These are the same rule engine and default pronunciation dictionary from `ollama_tts` commit `bca9b63`, run through Apple's JavaScriptCore. They convert supported numbers, dates/times, titles, acronyms, punctuation, and known pronunciations without a server, network connection, Python, Node, or language-model download. **View Report** lists unconverted items to review; rule-based preparation does not perform all semantic checks in the LLM prompt. Prepared output bypasses ordinary Markdown cleanup during playback; editing or restoring returns to the ordinary cleanup path.
+
+The reference scripts and pronunciation dictionary are bundled snapshots; edits to the web app's pronunciation list do not automatically update this copy. Source provenance is in `Sources/ReaderCore/Resources/TTSOptimizer/PROVENANCE.md`.
+
+Optimization stays entirely on-device. Text saved by older versions is recovered as an ordinary document.
 
 ## Build the two Phonon pieces from source
 

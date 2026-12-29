@@ -85,8 +85,8 @@ public enum TextPipeline {
 
     public static func clean(_ raw: String) -> String { normalized(raw).text }
 
-    public static func passages(_ raw: String, cursorUTF16: Int = 0, maxLength: Int = 350) -> [Passage] {
-        let mapped = normalized(raw)
+    public static func passages(_ raw: String, cursorUTF16: Int = 0, maxLength: Int = 350, prepared: Bool = false) -> [Passage] {
+        let mapped = prepared ? MappedText(raw) : normalized(raw)
         let cleaned = mapped.text as NSString
         guard cleaned.length > 0 else { return [] }
         let limit = max(2, maxLength)

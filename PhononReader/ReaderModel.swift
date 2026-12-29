@@ -13,6 +13,16 @@ struct ReaderError: LocalizedError {
 @MainActor @Observable final class ReaderModel {
     enum LoadState: Equatable { case idle, loading, ready, failed }
     var text = ""
+    var isOptimizing = false
+    var optimizationProgress = ""
+    var optimizationError: String?
+    var optimizationReport: String?
+    var originalText: String?
+    var isPreparedText = false
+    @ObservationIgnored private var optimizationTask: Task<Void, Never>?
+    @ObservationIgnored private var optimizationID = UUID()
+    @ObservationIgnored private let optimizer: any TextOptimizing
+    @ObservationIgnored private let legacyDraftStore: OptimizationHandoffStore
     var cursorUTF16 = 0
     var language = "en"
     var selectedVoice = ""
@@ -30,7 +40,7 @@ struct ReaderError: LocalizedError {
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
     var voices: [VoiceInfo] { catalog.voices(for: language) }
-    var canSpeak: Bool { loadState == .ready && !selectedVoice.isEmpty }
+    var canSpeak: Bool { loadState == .ready && !selectedVoice.isEmpty && !isOptimizing }
     var defaultSample: String { Self.samples[language] ?? Self.samples["en"]! }
     var voiceGroups: [(String, [VoiceInfo])] {
         var groups: [(String, [VoiceInfo])] = []
@@ -41,7 +51,33 @@ struct ReaderError: LocalizedError {
         return groups
     }
 
-    init() {
+    init(optimizer: (any TextOptimizing)? = nil, legacyDraftDirectory: URL? = nil) {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-testOptimizer") || arguments.contains("-testLocalOptimizer") || arguments.contains("-testOptimizerInvalidResponse") {
+            let invalidResponse = arguments.contains("-testOptimizerInvalidResponse")
+            self.optimizer = optimizer ?? PreviewTextOptimizer(unavailable: !arguments.contains("-testOptimizer") && !invalidResponse, invalidResponse: invalidResponse)
+        } else { self.optimizer = optimizer ?? AppleTextOptimizer() }
+        #else
+        self.optimizer = optimizer ?? AppleTextOptimizer()
+        #endif
+        let directory = legacyDraftDirectory ?? URL.applicationSupportDirectory.appendingPathComponent("OptimizationHandoff")
+        legacyDraftStore = OptimizationHandoffStore(directory: directory)
+        do {
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-resetReaderDraft") { try legacyDraftStore.clear() }
+            #endif
+            try legacyDraftStore.cleanOldAttachments()
+            if let pending = try legacyDraftStore.load() {
+                // Recover text from the removed external workflow without
+                // restoring its sharing/pasting controls.
+                text = pending.source
+                originalText = pending.original == pending.source ? nil : pending.original
+                documentName = pending.documentName
+                passageCount = TextPipeline.passages(text, prepared: isPreparedText).count
+            }
+        } catch { optimizationError = "Unable to restore saved text: \(error.localizedDescription)" }
+
         playback.onChange = { [weak self] in self?.updateNowPlaying() }
         configureRemoteControls()
         let center = NotificationCenter.default
@@ -102,9 +138,19 @@ struct ReaderError: LocalizedError {
     }
 
     func replaceText(_ value: String, name: String? = nil) {
+        guard !isOptimizing else { return }
+        if name != nil {
+            do { try legacyDraftStore.clear() }
+            catch { fileError = "The saved draft could not be replaced: \(error.localizedDescription)"; return }
+        }
         playback.stop()
         text = value
-        if let name { documentName = name; cursorUTF16 = 0 }
+        isPreparedText = false
+        optimizationReport = nil
+        if let name {
+            documentName = name; cursorUTF16 = 0
+            originalText = nil
+        }
         passageCount = TextPipeline.passages(value).count
     }
 
@@ -122,6 +168,7 @@ struct ReaderError: LocalizedError {
     }
 
     func togglePlayback() {
+        guard !isOptimizing else { return }
         if playback.phase == .paused { playback.resume() }
         else if playback.phase == .playing { playback.pause() }
         else { read(fromStart: false) }
@@ -129,7 +176,7 @@ struct ReaderError: LocalizedError {
 
     func read(fromStart: Bool) {
         guard canSpeak else { return }
-        let passages = TextPipeline.passages(text, cursorUTF16: fromStart ? 0 : cursorUTF16)
+        let passages = TextPipeline.passages(text, cursorUTF16: fromStart ? 0 : cursorUTF16, prepared: isPreparedText)
         playback.start(passages, language: language, voice: selectedVoice)
     }
 
@@ -152,11 +199,110 @@ struct ReaderError: LocalizedError {
         } catch { fileError = error.localizedDescription }
     }
 
+    private func loadOptimizationPrompt() throws -> OptimizationPrompt {
+        guard let url = Bundle.main.url(forResource: "tts_enhance", withExtension: "md") else {
+            throw OptimizationError.invalidPrompt
+        }
+        return try OptimizationPrompt(template: String(contentsOf: url, encoding: .utf8))
+    }
+
+    func optimizeText() {
+        guard !isOptimizing, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        playback.stop()
+        isOptimizing = true
+        optimizationProgress = "Checking Apple Intelligence…"
+        optimizationError = nil
+        let source = text
+        let sourceLanguage = language
+        let id = UUID()
+        optimizationID = id
+        optimizationTask = Task { [weak self] in
+            guard let self else { return }
+            defer {
+                if self.optimizationID == id { self.isOptimizing = false; self.optimizationTask = nil }
+            }
+            do {
+                if await self.optimizer.unavailableReason() != nil {
+                    try Task.checkCancellation()
+                    guard self.optimizationID == id else { return }
+                    self.optimizationProgress = "Optimizing text locally…"
+                    let result = try await LocalScriptTextOptimizer().optimize(text: source, language: sourceLanguage)
+                    try Task.checkCancellation()
+                    guard self.optimizationID == id else { return }
+                    try self.applyOptimization(result, original: self.originalText ?? source)
+                    return
+                }
+                let result: OptimizationResult
+                do {
+                    let prompt = try self.loadOptimizationPrompt()
+                    result = try await self.optimizer.optimize(text: source, prompt: prompt) { [weak self] done, total in
+                        await self?.setOptimizationProgress(done, total: total, id: id)
+                    }
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    try Task.checkCancellation()
+                    guard self.optimizationID == id else { return }
+                    self.optimizationProgress = "Using local text preparation…"
+                    // Restart from the entire original source, never a partial
+                    // model response or a partially optimized set of sections.
+                    let local = try await LocalScriptTextOptimizer().optimize(text: source, language: sourceLanguage)
+                    result = OptimizationResult(text: local.text, report: "Apple Intelligence could not complete optimization. Local text preparation was used instead.\n\n" + (local.report ?? ""))
+                }
+                try Task.checkCancellation()
+                guard self.optimizationID == id else { return }
+                try self.applyOptimization(result, original: self.originalText ?? source)
+            } catch is CancellationError {
+                // The source is left untouched.
+            } catch {
+                guard self.optimizationID == id else { return }
+                self.optimizationError = error.localizedDescription
+            }
+        }
+    }
+
+    private func setOptimizationProgress(_ done: Int, total: Int, id: UUID) {
+        guard optimizationID == id else { return }
+        optimizationProgress = "Optimizing section \(min(done + 1, total)) of \(total)…"
+    }
+
+    func cancelOptimization() {
+        optimizationID = UUID()
+        optimizationTask?.cancel()
+        optimizationTask = nil
+        isOptimizing = false
+    }
+
+    private func applyOptimization(_ result: OptimizationResult, original: String) throws {
+        // Clear the legacy saved draft only after a replacement is ready.
+        try legacyDraftStore.clear()
+        playback.stop()
+        originalText = original
+        text = result.text
+        isPreparedText = true
+        optimizationReport = result.report
+        cursorUTF16 = 0
+        passageCount = TextPipeline.passages(text, prepared: isPreparedText).count
+    }
+
+    func restoreOriginal() {
+        guard !isOptimizing, let originalText else { return }
+        do { try legacyDraftStore.clear() }
+        catch { optimizationError = error.localizedDescription; return }
+        playback.stop()
+        text = originalText
+        isPreparedText = false
+        self.originalText = nil
+        optimizationReport = nil
+        cursorUTF16 = 0
+        passageCount = TextPipeline.passages(text, prepared: isPreparedText).count
+    }
+
     private func configureRemoteControls() {
         let center = MPRemoteCommandCenter.shared()
         remoteTargets.append((center.playCommand, center.playCommand.addTarget { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard let self else { return }
+                guard let self, !self.isOptimizing else { return }
                 if self.playback.phase == .paused { self.playback.resume() }
                 else if !self.playback.isActive { self.read(fromStart: false) }
             }

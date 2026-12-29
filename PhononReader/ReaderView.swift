@@ -14,24 +14,24 @@ struct ReaderView: View {
             GeometryReader { geometry in
                 if isReadingFocused && !dynamicType.isAccessibilitySize && geometry.size.height > 400 {
                     VStack(spacing: 12) {
-                        modelBanner
+                        if model.loadState != .ready { modelBanner }
                         voiceSummary.padding(.horizontal, 16)
                         editor.padding(.horizontal, 16).padding(.bottom, 8)
                     }
                 } else {
                     ScrollView {
                         VStack(spacing: 12) {
-                            modelBanner
+                            if model.loadState != .ready { modelBanner }
                             if sizeClass == .regular && !dynamicType.isAccessibilitySize && geometry.size.height > 500 && !isReadingFocused {
                                 HStack(alignment: .top, spacing: 20) {
-                                    editor.frame(height: max(300, geometry.size.height - 100))
+                                    editor.frame(minHeight: max(300, geometry.size.height - 100))
                                     voiceCard.frame(width: 300)
                                 }.padding(.horizontal, 20)
                             } else {
                                 VStack(spacing: 12) {
                                     if isReadingFocused { voiceSummary }
                                     else { voiceCard }
-                                    editor.frame(height: max(240, geometry.size.height - (isReadingFocused ? 130 : 240)))
+                                    editor.frame(minHeight: max(280, geometry.size.height - (isReadingFocused ? 130 : 240)))
                                 }.padding(.horizontal, 16)
                             }
                         }.padding(.bottom, 12)
@@ -46,12 +46,12 @@ struct ReaderView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { importing = true } label: { Label("Open file", systemImage: "doc.badge.plus") }
-                        .accessibilityIdentifier("openFile")
+                        .accessibilityIdentifier("openFile").disabled(model.isOptimizing)
                     Button {
                         model.replaceText("", name: "My TTS Reader")
                     } label: { Label("Clear", systemImage: "trash") }
                         .accessibilityIdentifier("clearText")
-                        .disabled(model.text.isEmpty)
+                        .disabled(model.text.isEmpty || model.isOptimizing)
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { playerBar }
@@ -65,10 +65,11 @@ struct ReaderView: View {
                 }
             }
             .dropDestination(for: URL.self) { urls, _ in
-                guard let url = urls.first else { return false }
+                guard !model.isOptimizing, let url = urls.first else { return false }
                 Task { await model.importFile(url) }
                 return true
             }
+            .modifier(OptimizationFeedback(model: model))
             .alert("Unable to open file", isPresented: Binding(get: { model.fileError != nil }, set: { if !$0 { model.fileError = nil } })) {
                 Button("OK", role: .cancel) { model.fileError = nil }
             } message: { Text(model.fileError ?? "") }
@@ -134,8 +135,9 @@ struct ReaderView: View {
                 Text(model.passageCount == 0 ? "" : "\(model.passageCount) \(model.passageCount == 1 ? "passage" : "passages")")
                     .font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("passageStats")
             }
+            OptimizationControls(model: model)
             ZStack(alignment: .topLeading) {
-                StoryEditor(model: model)
+                StoryEditor(model: model).disabled(model.isOptimizing)
                 if model.text.isEmpty {
                     Text("Paste your story here, or open a text or Markdown file.")
                         .foregroundStyle(.tertiary).padding(.horizontal, 21).padding(.top, 20)
