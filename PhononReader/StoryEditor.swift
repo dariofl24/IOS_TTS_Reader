@@ -3,6 +3,17 @@ import UIKit
 
 struct StoryEditor: UIViewRepresentable {
     @Bindable var model: ReaderModel
+    let pasteTarget: PasteTarget
+
+    @MainActor final class PasteTarget {
+        weak var textView: UITextView?
+
+        func insert(_ text: String) {
+            guard !text.isEmpty, let textView, textView.isEditable else { return }
+            textView.insertText(text)
+            textView.scrollRangeToVisible(textView.selectedRange)
+        }
+    }
 
     func makeUIView(context: Context) -> UITextView {
         let view = UITextView()
@@ -23,6 +34,7 @@ struct StoryEditor: UIViewRepresentable {
         toolbar.items = [UIBarButtonItem(systemItem: .flexibleSpace), done]
         view.inputAccessoryView = toolbar
         context.coordinator.textView = view
+        pasteTarget.textView = view
         return view
     }
 

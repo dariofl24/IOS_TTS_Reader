@@ -19,9 +19,19 @@ import Observation
     @ObservationIgnored public var output: (any SpeechOutput)?
     @ObservationIgnored public var onChange: (@MainActor () -> Void)?
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var pendingStart: CheckedContinuation<Void, Never>?
+    private var pausedDuringPreparation = false
     private var session = UUID()
     public var isActive: Bool { [.preparing, .playing, .paused].contains(phase) }
+    public var canPause: Bool { phase == .preparing || phase == .playing }
+    public var canResume: Bool { phase == .paused }
     public init() {}
+
+    public func togglePlayPause() {
+        if canPause { pause() }
+        else if canResume { resume() }
+    }
+
     public func start(_ passages: [Passage], language: String, voice: String, preview: Bool = false) {
         let previous = task
         stop()
@@ -44,6 +54,12 @@ import Observation
                 try await output.configure(language: language, voice: voice)
                 try Task.checkCancellation()
                 guard self.session == identity else { return }
+                // A headset press can arrive before the voice is ready.
+                while self.phase == .paused {
+                    await withCheckedContinuation { self.pendingStart = $0 }
+                    try Task.checkCancellation()
+                    guard self.session == identity else { return }
+                }
                 // Stop after an interruption does not reactivate AVAudioSession.
                 // Every fresh session, including previews, must start its output.
                 try output.resume()
@@ -51,7 +67,7 @@ import Observation
                 for (index, passage) in passages.enumerated() {
                     try Task.checkCancellation()
                     guard self.session == identity else { return }
-                    self.status = preview ? "Loading preview…" : "Loading passage \(index + 1) of \(passages.count)…"
+                    if self.phase != .paused { self.status = preview ? "Loading preview…" : "Loading passage \(index + 1) of \(passages.count)…" }
                     self.onChange?()
                     try await output.play(passage.text, gapSeconds: passage.gapSeconds) { [weak self] in
                         guard let self, self.session == identity else { return }
@@ -80,15 +96,23 @@ import Observation
     }
 
     public func pause() {
-        guard phase == .playing else { return }
-        output?.pause()
+        guard canPause else { return }
+        if phase == .playing { output?.pause() }
+        pausedDuringPreparation = phase == .preparing
         phase = .paused
         status = "Paused"
         onChange?()
     }
 
     public func resume() {
-        guard phase == .paused else { return }
+        guard canResume else { return }
+        if pausedDuringPreparation {
+            phase = .preparing
+            status = "Preparing voice…"
+            releasePendingStart()
+            onChange?()
+            return
+        }
         do {
             try output?.resume()
             phase = .playing
@@ -101,9 +125,15 @@ import Observation
         onChange?()
     }
 
+    private func releasePendingStart() {
+        pendingStart?.resume()
+        pendingStart = nil
+    }
+
     public func stop() {
         session = UUID()
         task?.cancel()
+        releasePendingStart()
         output?.stop()
         phase = .idle
         progress = 0

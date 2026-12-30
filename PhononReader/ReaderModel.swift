@@ -19,7 +19,7 @@ struct ReaderError: LocalizedError {
     enum Replacement { case document(String, String), saved(UUID) }
     var pendingReplacement: Replacement?
     var text = ""
-    var isOptimizing = false
+    var isOptimizing = false { didSet { updateRemoteCommands() } }
     var optimizationProgress = ""
     var optimizationError: String?
     var optimizationReport: String?
@@ -31,14 +31,14 @@ struct ReaderError: LocalizedError {
     @ObservationIgnored private let legacyDraftStore: OptimizationHandoffStore
     var cursorUTF16 = 0
     var language = "en"
-    var selectedVoice = ""
+    var selectedVoice = "" { didSet { updateRemoteCommands() } }
     var sample = ""
     var documentName = "My TTS Reader"
-    var loadState = LoadState.idle
+    var loadState = LoadState.idle { didSet { updateRemoteCommands() } }
     var loadMessage = "Preparing speech…"
     var loadError: String?
     var fileError: String?
-    var passageCount = 0
+    var passageCount = 0 { didSet { updateRemoteCommands() } }
     var catalog = VoiceCatalog(names: [])
     let playback = PlaybackController()
     @ObservationIgnored private var output: PhononOutput?
@@ -170,13 +170,14 @@ struct ReaderError: LocalizedError {
     }
 
     @discardableResult
-    func saveText(as title: String? = nil) -> Bool {
+    func saveText(as title: String? = nil, folderID: UUID? = nil) -> Bool {
         guard canSave else { return false }
         var item: SavedText
         if let title {
             let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !name.isEmpty else { return false }
             item = SavedText(title: name, text: text, language: language)
+            item.folderID = folderID
         } else if let saved { item = saved }
         else { return false }
         item.text = text
@@ -254,8 +255,7 @@ struct ReaderError: LocalizedError {
 
     func togglePlayback() {
         guard !isOptimizing else { return }
-        if playback.phase == .paused { playback.resume() }
-        else if playback.phase == .playing { playback.pause() }
+        if playback.isActive { playback.togglePlayPause() }
         else { read(fromStart: false) }
     }
 
@@ -391,7 +391,7 @@ struct ReaderError: LocalizedError {
 
     private func configureRemoteControls() {
         let center = MPRemoteCommandCenter.shared()
-        remoteTargets.append((center.playCommand, center.playCommand.addTarget { [weak self] _ in
+        remoteTargets.append((center.playCommand, center.playCommand.addTarget { @Sendable [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self, !self.isOptimizing else { return }
                 if self.playback.phase == .paused { self.playback.resume() }
@@ -399,15 +399,15 @@ struct ReaderError: LocalizedError {
             }
             return .success
         }))
-        remoteTargets.append((center.pauseCommand, center.pauseCommand.addTarget { [weak self] _ in
+        remoteTargets.append((center.pauseCommand, center.pauseCommand.addTarget { @Sendable [weak self] _ in
             Task { @MainActor [weak self] in self?.playback.pause() }
             return .success
         }))
-        remoteTargets.append((center.togglePlayPauseCommand, center.togglePlayPauseCommand.addTarget { [weak self] _ in
+        remoteTargets.append((center.togglePlayPauseCommand, center.togglePlayPauseCommand.addTarget { @Sendable [weak self] _ in
             Task { @MainActor [weak self] in self?.togglePlayback() }
             return .success
         }))
-        remoteTargets.append((center.stopCommand, center.stopCommand.addTarget { [weak self] _ in
+        remoteTargets.append((center.stopCommand, center.stopCommand.addTarget { @Sendable [weak self] _ in
             Task { @MainActor [weak self] in self?.playback.stop() }
             return .success
         }))
@@ -417,12 +417,17 @@ struct ReaderError: LocalizedError {
         updateNowPlaying()
     }
 
-    private func updateNowPlaying() {
+    private func updateRemoteCommands() {
         let center = MPRemoteCommandCenter.shared()
-        center.playCommand.isEnabled = playback.phase == .paused
-        center.pauseCommand.isEnabled = playback.phase == .playing
-        center.togglePlayPauseCommand.isEnabled = [.playing, .paused].contains(playback.phase)
+        let canStart = !playback.isActive && canSpeak && passageCount > 0
+        center.playCommand.isEnabled = playback.canResume || canStart
+        center.pauseCommand.isEnabled = playback.canPause
+        center.togglePlayPauseCommand.isEnabled = playback.isActive || canStart
         center.stopCommand.isEnabled = playback.isActive
+    }
+
+    private func updateNowPlaying() {
+        updateRemoteCommands()
         guard playback.isActive else {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
             return
@@ -430,7 +435,7 @@ struct ReaderError: LocalizedError {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
             MPMediaItemPropertyTitle: playback.isPreview ? "Voice preview" : documentName,
             MPMediaItemPropertyArtist: "My TTS Reader",
-            MPNowPlayingInfoPropertyPlaybackRate: playback.phase == .playing ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyPlaybackRate: playback.canPause ? 1.0 : 0.0,
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue
         ]
     }

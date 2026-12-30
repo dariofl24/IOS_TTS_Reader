@@ -6,9 +6,10 @@ import Testing
     var spoken: [String] = []
     var cancelled: [String] = []
     var paused = false
+    var configured = false
     var stopped = 0
     var pending: CheckedContinuation<Void, Never>?
-    func configure(language: String, voice: String) async throws {}
+    func configure(language: String, voice: String) async throws { configured = true }
     func play(_ text: String, gapSeconds: Double, onAudible: @escaping @MainActor () -> Void) async throws {
         spoken.append(text)
         onAudible()
@@ -98,5 +99,41 @@ import Testing
     controller.start(TextPipeline.passages("New preview."), language: "es", voice: "Noa", preview: true)
     await settle { output.spoken.count == 2 }
     #expect(!output.paused)
+    controller.stop()
+}
+
+@Test @MainActor func headsetToggleDuringPreparationHoldsThenResumesSamePassage() async {
+    let output = ControlledOutput(), controller = PlaybackController()
+    controller.output = output
+    controller.start(TextPipeline.passages("Hello."), language: "en", voice: "Zoey")
+    #expect(controller.canPause)
+    controller.togglePlayPause()
+    await settle { output.configured }
+    #expect(output.configured)
+    #expect(controller.canResume)
+    #expect(output.spoken.isEmpty)
+    controller.togglePlayPause()
+    await settle { output.spoken.count == 1 }
+    #expect(controller.phase == .playing)
+    let highlight = controller.highlight
+    controller.togglePlayPause()
+    #expect(output.paused)
+    controller.togglePlayPause()
+    #expect(!output.paused)
+    #expect(controller.highlight == highlight)
+    #expect(output.spoken == ["Hello."])
+    controller.stop()
+}
+
+@Test @MainActor func stoppingPausedStartupAllowsNewPlayback() async {
+    let output = ControlledOutput(), controller = PlaybackController()
+    controller.output = output
+    controller.start(TextPipeline.passages("Old."), language: "en", voice: "Zoey")
+    controller.pause()
+    await settle { output.configured }
+    #expect(output.configured)
+    controller.start(TextPipeline.passages("New."), language: "en", voice: "Zoey")
+    await settle { !output.spoken.isEmpty }
+    #expect(output.spoken == ["New."])
     controller.stop()
 }

@@ -6,6 +6,7 @@ struct ReaderView: View {
     @Environment(\.dynamicTypeSize) private var dynamicType
     @State private var importing = false
     @State private var settings = false
+    @State private var pasteTarget = StoryEditor.PasteTarget()
 
     var body: some View {
         NavigationStack {
@@ -105,10 +106,19 @@ struct ReaderView: View {
                 if let notice = model.saveNotice { Text(notice).font(.caption).foregroundStyle(.secondary) }
                 Text(model.passageCount == 0 ? "" : "\(model.passageCount) \(model.passageCount == 1 ? "passage" : "passages")")
                     .font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("passageStats")
+                PasteButton(payloadType: String.self) { strings in
+                    guard !model.isOptimizing else { return }
+                    pasteTarget.insert(strings.joined(separator: "\n"))
+                }
+                .labelStyle(.iconOnly)
+                .controlSize(.small)
+                .accessibilityLabel("Paste")
+                .disabled(model.isOptimizing)
+                .accessibilityIdentifier("pasteText")
             }
             if model.isOptimizing { OptimizationProgress(model: model) }
             ZStack(alignment: .topLeading) {
-                StoryEditor(model: model).disabled(model.isOptimizing)
+                StoryEditor(model: model, pasteTarget: pasteTarget).disabled(model.isOptimizing)
                 if model.text.isEmpty {
                     Text("Paste your story here, or open a text or Markdown file.")
                         .foregroundStyle(.tertiary).padding(.horizontal, 21).padding(.top, 20)

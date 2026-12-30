@@ -47,6 +47,7 @@ To run on a physical iPhone, select your development team in **Signing & Capabil
 - Pause, resume, stop, passage highlights and progress driven by actual audio playback.
 - Tap the compact language and voice row or choose **☰ → Voice Settings** to change language, choose a voice, or preview it. The editor stays expanded during playback and while paused.
 - Use **☰ → Preview Voice** for a quick sample or **☰ → Compare Voices** to try different voices with up to 500 characters of custom text.
+- With AirPods Pro connected, start reading in the app. Press either stem once to pause and again to resume at the same spot, even with the screen locked. iOS decides which app receives the gesture.
 - Background audio, lock-screen play/pause/stop, interruption handling and headphone-disconnect pausing. Resume is always explicit after an interruption.
 - Light/dark appearance, Dynamic Type and accessibility labels.
 
@@ -55,6 +56,8 @@ The Batch page, audio-file generation, WAV export and downloads are deliberately
 ## Save and reopen text
 
 Open **☰** in the upper left and choose **Save** to name a text on this device. Use **Save** again after editing or **Save As…** to create an independent copy. Choose **☰ → Library** to reopen a text, or use its **…** menu to rename or delete it. Clearing the editor leaves saved copies intact.
+
+Choose **New Folder** in the Library or when saving. Each text can belong to one folder or stay **Unfiled**. **Save As…** starts in the current folder. Use a text’s **… → Move to Folder** to change its location. Open **All Texts** to browse across folders. The folder’s **…** menu lets you rename or delete it. Deleting a folder returns its texts to Unfiled.
 
 Saving during optimization preserves the input immediately once you confirm its name. When processing finishes, the active saved entry opens with the optimized text, **Restore Original**, and any report. If you cancel or close the app before completion, reopen the saved input to try again. Save edits explicitly before closing the app.
 

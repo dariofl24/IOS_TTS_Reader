@@ -8,6 +8,23 @@ final class ReaderUITests: XCTestCase {
         app.buttons[action].tap()
     }
 
+    @MainActor func testPasteWithoutOpeningKeyboard() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-testLibrary", UUID().uuidString, "-forceMissingModels"]
+        let story = "Hola 🌎.\nSecond line."
+        UIPasteboard.general.string = story
+        app.launch()
+        let paste = app.buttons["pasteText"]
+        XCTAssertTrue(paste.waitForExistence(timeout: 5))
+        let editor = app.textViews["storyEditor"]
+        for expected in [story, story + story] {
+            XCTAssertTrue(paste.isEnabled, app.debugDescription)
+            paste.tap()
+            expectation(for: NSPredicate(format: "value == %@", expected), evaluatedWith: editor)
+            waitForExpectations(timeout: 5)
+        }
+    }
+
     @MainActor func testLibraryCopyAndDelete() {
         let app = XCUIApplication()
         app.launchArguments = ["-testLibrary", UUID().uuidString, "-forceMissingModels"]
@@ -18,23 +35,65 @@ final class ReaderUITests: XCTestCase {
         app.buttons["dismissKeyboard"].tap()
         menu("Clear Text", in: app)
         app.alerts.buttons["Save"].tap()
-        XCTAssertTrue(app.alerts["Save Text"].waitForExistence(timeout: 3))
-        app.alerts.textFields.firstMatch.typeText("Book")
-        XCTAssertTrue(app.alerts.buttons["Save"].isEnabled)
-        app.alerts.buttons["Save"].tap()
-        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.textFields["saveTitle"].waitForExistence(timeout: 3))
+        app.textFields["saveTitle"].tap()
+        app.textFields["saveTitle"].typeText("Book")
+        XCTAssertTrue(app.buttons["confirmSave"].isEnabled)
+        app.buttons["confirmSave"].tap()
+        XCTAssertTrue(app.textFields["saveTitle"].waitForNonExistence(timeout: 3))
         XCTAssertEqual(editor.value as? String, "", app.debugDescription)
         menu("Library", in: app)
         app.buttons["Book"].tap()
         XCTAssertEqual(editor.value as? String, "Original")
         menu("Save As…", in: app)
-        app.alerts.buttons["Save"].tap()
+        app.buttons["confirmSave"].tap()
         menu("Library", in: app)
         app.buttons["Actions for Book copy"].tap()
         app.buttons["Delete"].tap()
         app.alerts.buttons["Delete"].tap()
         XCTAssertFalse(app.buttons["Book copy"].exists)
         XCTAssertTrue(app.buttons["Book"].exists)
+    }
+
+    @MainActor func testLibraryFolders() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-testLibrary", UUID().uuidString, "-forceMissingModels"]
+        app.launch()
+        let editor = app.textViews["storyEditor"]
+        editor.tap()
+        editor.typeText("Original")
+        app.buttons["dismissKeyboard"].tap()
+        menu("Save", in: app)
+        app.textFields["saveTitle"].tap()
+        app.textFields["saveTitle"].typeText("Book")
+        app.buttons["New Folder"].tap()
+        app.alerts.textFields.firstMatch.typeText("Fiction")
+        app.alerts.buttons["Create"].tap()
+        app.buttons["confirmSave"].tap()
+        XCTAssertTrue(app.staticTexts["Saved"].waitForExistence(timeout: 3))
+        app.terminate()
+        app.launch()
+        menu("Library", in: app)
+        XCTAssertFalse(app.buttons["Book"].exists)
+        app.buttons["Folder actions for Fiction"].tap()
+        app.buttons["Rename"].tap()
+        app.alerts.textFields.firstMatch.typeText("s")
+        app.alerts.buttons["Rename"].tap()
+        XCTAssertTrue(app.buttons["Folder actions for Fictions"].waitForExistence(timeout: 3))
+        app.staticTexts["Fictions"].firstMatch.tap()
+        app.buttons["Actions for Book"].tap()
+        app.buttons["Move to Folder"].tap()
+        app.buttons["Unfiled"].tap()
+        XCTAssertTrue(app.buttons["Book"].waitForNonExistence(timeout: 3))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["Actions for Book"].tap()
+        app.buttons["Move to Folder"].tap()
+        app.buttons["Fictions"].tap()
+        app.buttons["Folder actions for Fictions"].tap()
+        app.buttons["Delete"].tap()
+        app.alerts.buttons["Delete"].tap()
+        app.buttons["Book"].tap()
+        XCTAssertEqual(editor.value as? String, "Original")
     }
 
     @MainActor func testLibraryDuringOptimization() {
@@ -47,8 +106,9 @@ final class ReaderUITests: XCTestCase {
         app.buttons["dismissKeyboard"].tap()
         menu("Optimize TTS", in: app)
         menu("Save", in: app)
-        app.alerts.textFields.firstMatch.typeText("Story")
-        app.alerts.buttons["Save"].tap()
+        app.textFields["saveTitle"].tap()
+        app.textFields["saveTitle"].typeText("Story")
+        app.buttons["confirmSave"].tap()
         XCTAssertTrue(app.staticTexts["Saved"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["cancelOptimization"].exists)
         XCTAssertTrue(app.buttons["cancelOptimization"].waitForNonExistence(timeout: 20))
