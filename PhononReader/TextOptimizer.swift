@@ -56,7 +56,7 @@ struct PreviewTextOptimizer: TextOptimizing {
     func optimize(text: String, prompt: OptimizationPrompt,
                   progress: @escaping @Sendable (Int, Int) async -> Void) async throws -> OptimizationResult {
         await progress(0, 1)
-        try await Task.sleep(for: .seconds(2))
+        try await Task.sleep(for: .seconds(ProcessInfo.processInfo.arguments.contains("-slowTestOptimizer") ? 12 : 2))
         try Task.checkCancellation()
         if invalidResponse { throw OptimizationError.invalidResponse }
         return OptimizationResult(text: "Optimized story two.", report: "Two was expanded. No flags.")

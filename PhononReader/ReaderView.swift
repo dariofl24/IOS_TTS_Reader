@@ -3,59 +3,30 @@ import UniformTypeIdentifiers
 
 struct ReaderView: View {
     @Bindable var model: ReaderModel
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var dynamicType
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var importing = false
-    @State private var comparing = false
+    @State private var settings = false
 
     var body: some View {
         NavigationStack {
             GeometryReader { geometry in
-                if isReadingFocused && !dynamicType.isAccessibilitySize && geometry.size.height > 400 {
+                ScrollView {
                     VStack(spacing: 12) {
                         if model.loadState != .ready { modelBanner }
-                        voiceSummary.padding(.horizontal, 16)
-                        editor.padding(.horizontal, 16).padding(.bottom, 8)
+                        voiceSummary
+                        editor
                     }
-                } else {
-                    ScrollView {
-                        VStack(spacing: 12) {
-                            if model.loadState != .ready { modelBanner }
-                            if sizeClass == .regular && !dynamicType.isAccessibilitySize && geometry.size.height > 500 && !isReadingFocused {
-                                HStack(alignment: .top, spacing: 20) {
-                                    editor.frame(minHeight: max(300, geometry.size.height - 100))
-                                    voiceCard.frame(width: 300)
-                                }.padding(.horizontal, 20)
-                            } else {
-                                VStack(spacing: 12) {
-                                    if isReadingFocused { voiceSummary }
-                                    else { voiceCard }
-                                    editor.frame(minHeight: max(280, geometry.size.height - (isReadingFocused ? 130 : 240)))
-                                }.padding(.horizontal, 16)
-                            }
-                        }.padding(.bottom, 12)
-                    }
-                    .scrollDismissesKeyboard(.interactively)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 12)
+                    .frame(minHeight: geometry.size.height, alignment: .top)
                 }
+                .scrollDismissesKeyboard(.interactively)
             }
             .background(ReaderTheme.background)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isReadingFocused)
             .navigationTitle("My TTS Reader")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button { importing = true } label: { Label("Open file", systemImage: "doc.badge.plus") }
-                        .accessibilityIdentifier("openFile").disabled(model.isOptimizing)
-                    Button {
-                        model.replaceText("", name: "My TTS Reader")
-                    } label: { Label("Clear", systemImage: "trash") }
-                        .accessibilityIdentifier("clearText")
-                        .disabled(model.text.isEmpty || model.isOptimizing)
-                }
-            }
             .safeAreaInset(edge: .bottom, spacing: 0) { playerBar }
-            .sheet(isPresented: $comparing) { VoiceComparisonView(model: model) }
+            .sheet(isPresented: $settings) { voiceSettings }
             .fileImporter(isPresented: $importing,
                           allowedContentTypes: [.plainText, .text, UTType(filenameExtension: "md") ?? .plainText,
                                                 UTType(filenameExtension: "markdown") ?? .plainText]) { result in
@@ -69,6 +40,7 @@ struct ReaderView: View {
                 Task { await model.importFile(url) }
                 return true
             }
+            .modifier(ReaderMenu(model: model, importing: $importing, settings: $settings))
             .modifier(OptimizationFeedback(model: model))
             .alert("Unable to open file", isPresented: Binding(get: { model.fileError != nil }, set: { if !$0 { model.fileError = nil } })) {
                 Button("OK", role: .cancel) { model.fileError = nil }
@@ -76,34 +48,32 @@ struct ReaderView: View {
         }
     }
 
-    private var isReadingFocused: Bool {
-        model.playback.isActive && !model.playback.isPreview
-    }
-
     private var voiceSummary: some View {
-        Group {
-            if dynamicType.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 4) {
-                    Label("Voice", systemImage: "waveform").font(.headline)
-                    Text(voiceDescription).font(.subheadline).lineLimit(2)
-                }.frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                HStack(spacing: 12) {
-                    Label("Voice", systemImage: "waveform").font(.subheadline.weight(.semibold))
-                    Spacer(minLength: 0)
-                    Text(voiceDescription).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                }
+        Button {
+            dismissKeyboard()
+            settings = true
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "waveform")
+                Text(voiceDescription).foregroundStyle(.primary)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.down").font(.caption).foregroundStyle(.secondary)
             }
+            .font(.subheadline.weight(.medium))
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            .frame(minHeight: 44)
+            .background(ReaderTheme.card, in: RoundedRectangle(cornerRadius: 14))
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 16).padding(.vertical, 12)
-        .background(ReaderTheme.card, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(ReaderTheme.border))
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.plain)
+        .accessibilityLabel("Voice settings, \(voiceDescription)")
         .accessibilityIdentifier("voiceSummary")
+        .disabled(model.isOptimizing)
     }
 
     private var voiceDescription: String {
-        "\(model.language == "es" ? "Español" : "English") · \(model.selectedVoice)"
+        let language = model.language == "es" ? "Español" : "English"
+        return model.selectedVoice.isEmpty ? language : "\(language) · \(model.selectedVoice)"
     }
 
     private var modelBanner: some View {
@@ -130,12 +100,13 @@ struct ReaderView: View {
     private var editor: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("YOUR TEXT").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text(model.documentName == "My TTS Reader" ? "Your text" : model.documentName).lineLimit(1).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 Spacer()
+                if let notice = model.saveNotice { Text(notice).font(.caption).foregroundStyle(.secondary) }
                 Text(model.passageCount == 0 ? "" : "\(model.passageCount) \(model.passageCount == 1 ? "passage" : "passages")")
                     .font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("passageStats")
             }
-            OptimizationControls(model: model)
+            if model.isOptimizing { OptimizationProgress(model: model) }
             ZStack(alignment: .topLeading) {
                 StoryEditor(model: model).disabled(model.isOptimizing)
                 if model.text.isEmpty {
@@ -147,69 +118,34 @@ struct ReaderView: View {
             .background(ReaderTheme.card, in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(ReaderTheme.border))
             .frame(minHeight: 180, maxHeight: .infinity)
-            Text("Place the cursor at a word, then tap Play to read from there.")
-                .font(.caption).foregroundStyle(.secondary).padding(.bottom, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var voiceCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Label("Voice", systemImage: "waveform").font(.headline)
-                if !dynamicType.isAccessibilitySize {
-                    Spacer()
-                    Text("On device").font(.caption).foregroundStyle(.secondary)
-                }
+    private var voiceSettings: some View {
+        NavigationStack {
+            Form {
+                Picker("Language", selection: Binding(get: { model.language }, set: model.selectLanguage)) {
+                    Text("English").tag("en")
+                    Text("Español").tag("es")
+                }.pickerStyle(.menu).accessibilityIdentifier("languagePicker")
+                Picker("Voice", selection: Binding(get: { model.selectedVoice }, set: model.selectVoice)) {
+                    if model.voices.isEmpty { Text("Unavailable").tag("") }
+                    ForEach(model.voiceGroups, id: \.0) { group in
+                        Section(group.0) {
+                            ForEach(group.1) { voice in Text(voice.name).tag(voice.name) }
+                        }
+                    }
+                }.pickerStyle(.menu).disabled(!model.canSpeak).accessibilityIdentifier("voicePicker")
+                PreviewVoiceButton(model: model)
             }
-            if dynamicType.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) { languagePicker; voicePicker }
-                VStack(alignment: .leading, spacing: 12) { previewButton; compareButton }
-            } else {
-                HStack { languagePicker; Spacer(minLength: 4); voicePicker }
-                ViewThatFits(in: .horizontal) {
-                    HStack { previewButton; Spacer(); compareButton }
-                    VStack(alignment: .leading, spacing: 8) { previewButton; compareButton }
-                }
+            .navigationTitle("Voice Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { settings = false } }
             }
         }
-        .padding(16)
-        .background(ReaderTheme.card, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(ReaderTheme.border))
-    }
-
-    private var languagePicker: some View {
-        Picker("Language", selection: Binding(get: { model.language }, set: { model.selectLanguage($0) })) {
-            Text("English").tag("en")
-            Text("Español").tag("es")
-        }.labelsHidden().lineLimit(1).accessibilityIdentifier("languagePicker")
-    }
-
-    private var voicePicker: some View {
-        Picker("Voice", selection: Binding(get: { model.selectedVoice }, set: { model.selectVoice($0) })) {
-            if model.voices.isEmpty { Text("Loading voices…").tag("") }
-            ForEach(model.voiceGroups, id: \.0) { group in
-                Section(group.0) {
-                    ForEach(group.1) { voice in Text(voice.name).tag(voice.name) }
-                }
-            }
-        }.labelsHidden().lineLimit(1).disabled(!model.canSpeak).accessibilityIdentifier("voicePicker")
-    }
-
-    private var previewButton: some View {
-        Button {
-            dismissKeyboard()
-            if model.playback.isPreview && model.playback.isActive { model.playback.stop() }
-            else { model.preview() }
-        } label: {
-            Label(model.playback.isPreview && model.playback.isActive ? "Stop preview" : "Preview",
-                  systemImage: model.playback.isPreview && model.playback.isActive ? "stop.fill" : "play.circle")
-        }.disabled(!model.canSpeak).accessibilityIdentifier("previewVoice")
-    }
-
-    private var compareButton: some View {
-        Button("Compare voices") { dismissKeyboard(); comparing = true }
-            .accessibilityIdentifier("compareVoices")
+        .presentationDetents([.medium, .large])
     }
 
     private var playerBar: some View {
@@ -224,7 +160,7 @@ struct ReaderView: View {
                 HStack(spacing: 12) { playButton; stopButton; Spacer(minLength: 0); fromStartButton }
                     .controlSize(.large)
             }
-            Text(model.playback.phase == .idle && model.playback.status == "Ready" ? "Ready · private, on-device listening" : model.playback.status)
+            Text(model.playback.status)
                 .font(.caption).foregroundStyle(.secondary).lineLimit(2).accessibilityIdentifier("playbackStatus")
                 .accessibilityAddTraits(.updatesFrequently)
         }

@@ -5,6 +5,12 @@
 	};
 	"objectVersion" = "60";
 	"objects" = {
+		"450FADBD5C46F73932382536" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "LibraryViews.swift";
+			"sourceTree" = "<group>";
+		};
 		"07FE6490B9825754B451A66D" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -80,6 +86,7 @@
 		"3C3B0F03DC089F93B8457928" = {
 			"isa" = "PBXGroup";
 			"children" = (
+				"450FADBD5C46F73932382536",
 				"07FE6490B9825754B451A66D",
 				"0C2AB0A3D8757A6BFA8257E0",
 				"C026C79AF047A139A2FB4F96",
@@ -160,6 +167,10 @@
 			"package" = "2F78666C2D7704908FC1DB38";
 			"productName" = "ptts";
 		};
+		"E21CEA181546030E7FBD470B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "450FADBD5C46F73932382536";
+		};
 		"E394CEECBF484DA4A68499FC" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "07FE6490B9825754B451A66D";
@@ -220,6 +231,7 @@
 			"isa" = "PBXSourcesBuildPhase";
 			"buildActionMask" = "2147483647";
 			"files" = (
+				"E21CEA181546030E7FBD470B",
 				"E394CEECBF484DA4A68499FC",
 				"0B1A995B1ACDF780CB4C109E",
 				"DBBD30ACC08FDF896CD16355",

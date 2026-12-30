@@ -12,6 +12,12 @@ struct ReaderError: LocalizedError {
 
 @MainActor @Observable final class ReaderModel {
     enum LoadState: Equatable { case idle, loading, ready, failed }
+    let library: SavedTextStore
+    var saved: SavedText?
+    var libraryError: String?
+    var saveNotice: String?
+    enum Replacement { case document(String, String), saved(UUID) }
+    var pendingReplacement: Replacement?
     var text = ""
     var isOptimizing = false
     var optimizationProgress = ""
@@ -61,7 +67,15 @@ struct ReaderError: LocalizedError {
         #else
         self.optimizer = optimizer ?? AppleTextOptimizer()
         #endif
-        let directory = legacyDraftDirectory ?? URL.applicationSupportDirectory.appendingPathComponent("OptimizationHandoff")
+        var storageRoot = URL.applicationSupportDirectory
+        #if DEBUG
+        if let index = arguments.firstIndex(of: "-testLibrary"), arguments.indices.contains(index + 1),
+           let id = UUID(uuidString: arguments[index + 1]) {
+            storageRoot = URL.temporaryDirectory.appendingPathComponent(id.uuidString)
+        }
+        #endif
+        library = SavedTextStore(directory: storageRoot.appendingPathComponent("SavedTexts"))
+        let directory = legacyDraftDirectory ?? storageRoot.appendingPathComponent("OptimizationHandoff")
         legacyDraftStore = OptimizationHandoffStore(directory: directory)
         do {
             #if DEBUG
@@ -137,26 +151,97 @@ struct ReaderError: LocalizedError {
         }
     }
 
-    func replaceText(_ value: String, name: String? = nil) {
+    var hasChanges: Bool {
+        guard let saved else { return !text.isEmpty }
+        return saved.text != text || saved.original != originalText || saved.prepared != isPreparedText
+            || saved.language != language || saved.report != optimizationReport
+    }
+
+    var canSave: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    func replaceText(_ value: String) {
         guard !isOptimizing else { return }
-        if name != nil {
-            do { try legacyDraftStore.clear() }
-            catch { fileError = "The saved draft could not be replaced: \(error.localizedDescription)"; return }
-        }
         playback.stop()
+        saveNotice = nil
         text = value
         isPreparedText = false
         optimizationReport = nil
-        if let name {
-            documentName = name; cursorUTF16 = 0
-            originalText = nil
-        }
         passageCount = TextPipeline.passages(value).count
+    }
+
+    @discardableResult
+    func saveText(as title: String? = nil) -> Bool {
+        guard canSave else { return false }
+        var item: SavedText
+        if let title {
+            let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !name.isEmpty else { return false }
+            item = SavedText(title: name, text: text, language: language)
+        } else if let saved { item = saved }
+        else { return false }
+        item.text = text
+        item.original = originalText
+        item.report = optimizationReport
+        item.prepared = isPreparedText
+        item.language = language
+        item.modified = Date()
+        do {
+            try library.save(item)
+            saved = item
+            documentName = item.title
+            saveNotice = "Saved"
+            do { try legacyDraftStore.clear() }
+            catch { libraryError = "Saved, but unable to clear the previous draft: \(error.localizedDescription)" }
+            return true
+        } catch {
+            libraryError = "Unable to save text: \(error.localizedDescription)"
+            return false
+        }
+    }
+
+    func requestReplacement(_ replacement: Replacement) {
+        guard !isOptimizing else { return }
+        pendingReplacement = replacement
+        if !hasChanges { finishReplacement() }
+    }
+
+    func finishReplacement() {
+        guard let replacement = pendingReplacement, !isOptimizing else { return }
+        pendingReplacement = nil
+        do {
+            let item: SavedText?
+            let value: String
+            let title: String
+            switch replacement {
+            case let .document(content, name):
+                item = nil
+                value = content
+                title = name
+            case let .saved(id):
+                let entry = try library.load(id)
+                item = entry
+                value = entry.text
+                title = entry.title
+            }
+            try legacyDraftStore.clear()
+            playback.stop()
+            saved = item
+            saveNotice = nil
+            documentName = title
+            cursorUTF16 = 0
+            text = value
+            originalText = item?.original
+            optimizationReport = item?.report
+            isPreparedText = item?.prepared ?? false
+            if let item { selectLanguage(item.language) }
+            passageCount = TextPipeline.passages(text, prepared: isPreparedText).count
+        } catch { libraryError = "Unable to replace text: \(error.localizedDescription)" }
     }
 
     func selectLanguage(_ value: String) {
         guard value != language else { return }
         playback.stop()
+        saveNotice = nil
         language = value
         selectedVoice = catalog.preferredVoice(for: value) ?? ""
     }
@@ -195,7 +280,7 @@ struct ReaderError: LocalizedError {
             let document = try await Task.detached(priority: .userInitiated) {
                 try TextDocument.read(url)
             }.value
-            replaceText(document.text, name: document.title)
+            requestReplacement(.document(document.text, document.title))
         } catch { fileError = error.localizedDescription }
     }
 
@@ -277,12 +362,17 @@ struct ReaderError: LocalizedError {
         // Clear the legacy saved draft only after a replacement is ready.
         try legacyDraftStore.clear()
         playback.stop()
+        // The editor is locked during optimization. Only update a saved
+        // snapshot of this input, including one saved while work was running.
+        let updateSaved = saved != nil && !hasChanges
+        saveNotice = nil
         originalText = original
         text = result.text
         isPreparedText = true
         optimizationReport = result.report
         cursorUTF16 = 0
         passageCount = TextPipeline.passages(text, prepared: isPreparedText).count
+        if updateSaved { saveText() }
     }
 
     func restoreOriginal() {
@@ -290,6 +380,7 @@ struct ReaderError: LocalizedError {
         do { try legacyDraftStore.clear() }
         catch { optimizationError = error.localizedDescription; return }
         playback.stop()
+        saveNotice = nil
         text = originalText
         isPreparedText = false
         self.originalText = nil

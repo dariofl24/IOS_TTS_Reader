@@ -41,20 +41,26 @@ To run on a physical iPhone, select your development team in **Signing & Capabil
 
 ## Reader features
 
-- Paste/edit text, clear it, or import `.txt`, `.md`, and `.markdown` from Files. File drop is supported on iPad.
+- Paste or edit text, use **☰ → Clear Text**, or choose **☰ → Open File** to import `.txt`, `.md`, and `.markdown` from Files. File drop is supported on iPad.
 - English and Spanish speech, with 62 bundled catalog voices. Zoey and Noa are the defaults when available.
 - Read from the text cursor, or use From Start. Speech normalization removes Markdown and normalizes punctuation; the editor retains the original text.
 - Pause, resume, stop, passage highlights and progress driven by actual audio playback.
-- Voice settings collapse to a compact summary during reading so the text fills the available space. This layout stays while paused and restores on Stop, completion or errors; voice previews retain their controls.
-- Preview the selected voice or compare voices with a custom sample of up to 500 characters.
+- Tap the compact language and voice row or choose **☰ → Voice Settings** to change language, choose a voice, or preview it. The editor stays expanded during playback and while paused.
+- Use **☰ → Preview Voice** for a quick sample or **☰ → Compare Voices** to try different voices with up to 500 characters of custom text.
 - Background audio, lock-screen play/pause/stop, interruption handling and headphone-disconnect pausing. Resume is always explicit after an interruption.
 - Light/dark appearance, Dynamic Type and accessibility labels.
 
 The Batch page, audio-file generation, WAV export and downloads are deliberately excluded.
 
+## Save and reopen text
+
+Open **☰** in the upper left and choose **Save** to name a text on this device. Use **Save** again after editing or **Save As…** to create an independent copy. Choose **☰ → Library** to reopen a text, or use its **…** menu to rename or delete it. Clearing the editor leaves saved copies intact.
+
+Saving during optimization preserves the input immediately once you confirm its name. When processing finishes, the active saved entry opens with the optimized text, **Restore Original**, and any report. If you cancel or close the app before completion, reopen the saved input to try again. Save edits explicitly before closing the app.
+
 ## Optimize TTS
 
-Tap **Optimize TTS** above the editor to prepare text using the bundled `tts_enhance.md` prompt. On supported iOS 26+ devices with Apple Intelligence enabled and its model ready, preparation runs on-device. Review the converted text, then tap Play. **Restore Original** recovers the source; **View Report** shows the model’s flags separately from speech. Editing clears an outdated report.
+Choose **☰ → Optimize TTS** to prepare text using the bundled `tts_enhance.md` prompt. On supported iOS 26+ devices with Apple Intelligence enabled and its model ready, preparation runs on-device. Review the converted text, then tap Play. After optimization, the menu offers **Restore Original** to recover the source and **View Report** to review the model’s flags. Editing clears an outdated report.
 
 Long documents are processed in order with fresh model sessions and context budgeting. Sentence boundaries are preserved. If the Apple model cannot complete the request (including an oversized sentence or an incorrectly formatted answer), the app automatically prepares the entire original text using the local rules instead. The report identifies this fallback. The model can still make editorial mistakes, so review its output.
 

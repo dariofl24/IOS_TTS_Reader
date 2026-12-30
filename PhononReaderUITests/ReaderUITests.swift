@@ -3,6 +3,77 @@ import UIKit
 
 final class ReaderUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
+    @MainActor private func menu(_ action: String, in app: XCUIApplication) {
+        app.buttons["readerMenu"].tap()
+        app.buttons[action].tap()
+    }
+
+    @MainActor func testLibraryCopyAndDelete() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-testLibrary", UUID().uuidString, "-forceMissingModels"]
+        app.launch()
+        let editor = app.textViews["storyEditor"]
+        editor.tap()
+        editor.typeText("Original")
+        app.buttons["dismissKeyboard"].tap()
+        menu("Clear Text", in: app)
+        app.alerts.buttons["Save"].tap()
+        XCTAssertTrue(app.alerts["Save Text"].waitForExistence(timeout: 3))
+        app.alerts.textFields.firstMatch.typeText("Book")
+        XCTAssertTrue(app.alerts.buttons["Save"].isEnabled)
+        app.alerts.buttons["Save"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(editor.value as? String, "", app.debugDescription)
+        menu("Library", in: app)
+        app.buttons["Book"].tap()
+        XCTAssertEqual(editor.value as? String, "Original")
+        menu("Save As…", in: app)
+        app.alerts.buttons["Save"].tap()
+        menu("Library", in: app)
+        app.buttons["Actions for Book copy"].tap()
+        app.buttons["Delete"].tap()
+        app.alerts.buttons["Delete"].tap()
+        XCTAssertFalse(app.buttons["Book copy"].exists)
+        XCTAssertTrue(app.buttons["Book"].exists)
+    }
+
+    @MainActor func testLibraryDuringOptimization() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-testLibrary", UUID().uuidString, "-testOptimizer", "-slowTestOptimizer", "-forceMissingModels"]
+        app.launch()
+        let editor = app.textViews["storyEditor"]
+        editor.tap()
+        editor.typeText("Story 2.")
+        app.buttons["dismissKeyboard"].tap()
+        menu("Optimize TTS", in: app)
+        menu("Save", in: app)
+        app.alerts.textFields.firstMatch.typeText("Story")
+        app.alerts.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["Saved"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["cancelOptimization"].exists)
+        XCTAssertTrue(app.buttons["cancelOptimization"].waitForNonExistence(timeout: 20))
+        app.terminate()
+        app.launch()
+        menu("Library", in: app)
+        app.buttons["Story"].tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        XCTAssertEqual(editor.value as? String, "Optimized story two.")
+        menu("Restore Original", in: app)
+        XCTAssertEqual(editor.value as? String, "Story 2.")
+        editor.tap()
+        editor.typeText("More")
+        app.buttons["dismissKeyboard"].tap()
+        let edited = editor.value as? String
+        menu("Save", in: app)
+        XCTAssertTrue(app.staticTexts["Saved"].waitForExistence(timeout: 3))
+        app.terminate()
+        app.launch()
+        menu("Library", in: app)
+        app.buttons["Story"].tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        XCTAssertEqual(editor.value as? String, edited)
+    }
+
     @MainActor func testOptimizationWithKeyboardOpenKeepsReaderResponsive() {
         executionTimeAllowance = 30
         let app = XCUIApplication()
@@ -13,10 +84,10 @@ final class ReaderUITests: XCTestCase {
         editor.tap(); editor.typeText("Keep this story 2.")
         XCTAssertTrue(app.buttons["dismissKeyboard"].exists)
         // Deliberately keep the keyboard active when optimization disables editing.
-        app.buttons["optimizeTTS"].tap()
-        XCTAssertTrue(app.buttons["viewOptimizationReport"].waitForExistence(timeout: 10))
+        menu("Optimize TTS", in: app)
+        XCTAssertTrue(app.buttons["cancelOptimization"].waitForNonExistence(timeout: 10))
         XCTAssertEqual(editor.value as? String, "Optimized story two.")
-        app.buttons["restoreOriginal"].tap()
+        menu("Restore Original", in: app)
         XCTAssertEqual(editor.value as? String, "Keep this story 2.")
         editor.tap(); editor.typeText(" Still editable.")
         XCTAssertTrue((editor.value as? String ?? "").contains("Still editable."))
@@ -30,11 +101,11 @@ final class ReaderUITests: XCTestCase {
         XCTAssertTrue(editor.waitForExistence(timeout: 10))
         editor.tap(); editor.typeText("Mr. Smith met Dr. Jones.")
         app.buttons["dismissKeyboard"].tap()
-        app.buttons["optimizeTTS"].tap()
-        XCTAssertTrue(app.buttons["viewOptimizationReport"].waitForExistence(timeout: 120))
+        menu("Optimize TTS", in: app)
+        XCTAssertTrue(app.buttons["cancelOptimization"].waitForNonExistence(timeout: 120))
         XCTAssertFalse(app.alerts["Optimization Failed"].exists)
         XCTAssertFalse((editor.value as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        app.buttons["restoreOriginal"].tap()
+        menu("Restore Original", in: app)
         XCTAssertEqual(editor.value as? String, "Mr. Smith met Dr. Jones.")
     }
 
@@ -46,14 +117,14 @@ final class ReaderUITests: XCTestCase {
         XCTAssertTrue(editor.waitForExistence(timeout: 10))
         editor.tap(); editor.typeText("Mr. Smith met Dr. Jones.")
         app.buttons["dismissKeyboard"].tap()
-        app.buttons["optimizeTTS"].tap()
-        XCTAssertTrue(app.buttons["viewOptimizationReport"].waitForExistence(timeout: 10))
+        menu("Optimize TTS", in: app)
+        XCTAssertTrue(app.buttons["cancelOptimization"].waitForNonExistence(timeout: 10))
         XCTAssertFalse(app.alerts["Optimization Failed"].exists)
         XCTAssertEqual(editor.value as? String, "Mister Smith met Doctor Jones.\n")
-        app.buttons["viewOptimizationReport"].tap()
+        menu("View Report", in: app)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Apple Intelligence could not complete")).firstMatch.waitForExistence(timeout: 3))
         app.buttons["Done"].tap()
-        app.buttons["restoreOriginal"].tap()
+        menu("Restore Original", in: app)
         XCTAssertEqual(editor.value as? String, "Mr. Smith met Dr. Jones.")
     }
 
@@ -65,27 +136,30 @@ final class ReaderUITests: XCTestCase {
         XCTAssertTrue(editor.waitForExistence(timeout: 10))
         editor.tap(); editor.typeText("At 3:45 p.m. on March 5, 1994.")
         app.buttons["dismissKeyboard"].tap()
-        app.buttons["optimizeTTS"].tap()
-        XCTAssertTrue(app.buttons["viewOptimizationReport"].waitForExistence(timeout: 10))
+        menu("Optimize TTS", in: app)
+        XCTAssertTrue(app.buttons["cancelOptimization"].waitForNonExistence(timeout: 10))
         XCTAssertEqual(editor.value as? String, "At three forty-five P M on March fifth, nineteen ninety-four.\n")
         XCTAssertFalse(app.buttons["shareOptimization"].exists)
         XCTAssertFalse(app.buttons["Use ChatGPT or Claude"].exists)
         XCTAssertFalse(app.buttons["continueHandoff"].exists)
         XCTAssertFalse(app.buttons["pasteOptimizedResult"].exists)
-        app.buttons["viewOptimizationReport"].tap()
+        menu("View Report", in: app)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "No language model was used")).firstMatch.waitForExistence(timeout: 3))
         app.buttons["Done"].tap()
-        app.buttons["restoreOriginal"].tap()
+        menu("Restore Original", in: app)
         XCTAssertEqual(editor.value as? String, "At 3:45 p.m. on March 5, 1994.")
-        app.buttons["clearText"].tap()
+        menu("Clear Text", in: app)
+        app.buttons["Discard"].tap()
+        app.buttons["voiceSummary"].tap()
         app.buttons["languagePicker"].tap()
         app.buttons["Español"].tap()
+        app.buttons["Done"].tap()
         editor.tap(); editor.typeText("Un 14% y 1.200 casos.")
         app.buttons["dismissKeyboard"].tap()
-        app.buttons["optimizeTTS"].tap()
-        XCTAssertTrue(app.buttons["restoreOriginal"].waitForExistence(timeout: 10))
+        menu("Optimize TTS", in: app)
+        XCTAssertTrue(app.buttons["cancelOptimization"].waitForNonExistence(timeout: 10))
         XCTAssertEqual(editor.value as? String, "Un catorce por ciento y mil doscientos casos.\n")
-        app.buttons["restoreOriginal"].tap()
+        menu("Restore Original", in: app)
         XCTAssertEqual(editor.value as? String, "Un 14% y 1.200 casos.")
     }
 
@@ -98,37 +172,36 @@ final class ReaderUITests: XCTestCase {
         editor.tap()
         editor.typeText("Original story 2.")
         app.buttons["dismissKeyboard"].tap()
-        app.buttons["optimizeTTS"].tap()
-        XCTAssertTrue(app.buttons["cancelOptimization"].waitForExistence(timeout: 3))
-        XCTAssertFalse(app.buttons["openFile"].isEnabled)
-        XCTAssertTrue(app.buttons["viewOptimizationReport"].waitForExistence(timeout: 10))
+        menu("Optimize TTS", in: app)
+        XCTAssertTrue(app.buttons["cancelOptimization"].waitForNonExistence(timeout: 10))
         XCTAssertEqual(editor.value as? String, "Optimized story two.")
         waitForSpeech(in: app)
         app.buttons["playPause"].tap()
         let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Finished"), object: app.staticTexts["playbackStatus"])
         XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 60), .completed)
         XCTAssertEqual(editor.value as? String, "Optimized story two.")
-        app.buttons["viewOptimizationReport"].tap()
+        menu("View Report", in: app)
         XCTAssertTrue(app.staticTexts["Two was expanded. No flags."].waitForExistence(timeout: 3))
         app.buttons["Done"].tap()
-        app.buttons["restoreOriginal"].tap()
+        menu("Restore Original", in: app)
         XCTAssertEqual(editor.value as? String, "Original story 2.")
     }
 
     @MainActor func testOptimizationCancellationKeepsOriginal() {
         let app = XCUIApplication()
-        app.launchArguments = ["-testOptimizer", "-resetReaderDraft", "-forceMissingModels"]
+        app.launchArguments = ["-testOptimizer", "-slowTestOptimizer", "-resetReaderDraft", "-forceMissingModels"]
         app.launch()
         let editor = app.textViews["storyEditor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10))
         editor.tap(); editor.typeText("Keep 2.")
         app.buttons["dismissKeyboard"].tap()
-        app.buttons["optimizeTTS"].tap()
+        menu("Optimize TTS", in: app)
         XCTAssertTrue(app.buttons["cancelOptimization"].waitForExistence(timeout: 3))
         app.buttons["cancelOptimization"].tap()
         XCTAssertEqual(editor.value as? String, "Keep 2.")
-        XCTAssertFalse(app.buttons["restoreOriginal"].exists)
-        XCTAssertTrue(app.buttons["openFile"].isEnabled)
+        app.buttons["readerMenu"].tap()
+        XCTAssertFalse(app.buttons["Restore Original"].exists)
+        XCTAssertTrue(app.buttons["Open File"].isEnabled)
     }
 
     @MainActor func testEditorClearAndVoiceComparison() throws {
@@ -140,10 +213,11 @@ final class ReaderUITests: XCTestCase {
         editor.typeText("# A native story\n\nHello from the iPhone.")
         XCTAssertTrue(app.staticTexts["passageStats"].label.contains("passage"))
         app.buttons["dismissKeyboard"].tap()
-        app.buttons["compareVoices"].tap()
+        menu("Compare Voices", in: app)
         XCTAssertTrue(app.textViews["previewSample"].waitForExistence(timeout: 3))
         app.buttons["closeComparison"].tap()
-        app.buttons["clearText"].tap()
+        menu("Clear Text", in: app)
+        app.buttons["Discard"].tap()
         XCTAssertEqual(editor.value as? String, "")
     }
 
@@ -165,9 +239,12 @@ final class ReaderUITests: XCTestCase {
         let status = app.staticTexts["playbackStatus"]
         let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Finished"), object: status)
         XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 120), .completed)
+        app.buttons["voiceSummary"].tap()
         app.buttons["languagePicker"].tap()
         app.buttons["Español"].tap()
-        app.buttons["clearText"].tap()
+        app.buttons["Done"].tap()
+        menu("Clear Text", in: app)
+        app.buttons["Discard"].tap()
         editor.tap()
         editor.typeText("Hola. Esta historia se lee en el dispositivo, sin internet.")
         app.buttons["dismissKeyboard"].tap()
@@ -176,7 +253,7 @@ final class ReaderUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [spanishFinished], timeout: 120), .completed)
     }
 
-    @MainActor func testReadingCollapsesVoiceAndEnlargesTextUntilStopped() {
+    @MainActor func testCompactVoiceAndEditorStayVisibleDuringReading() {
         let app = XCUIApplication()
         app.launch()
         waitForSpeech(in: app)
@@ -194,8 +271,9 @@ final class ReaderUITests: XCTestCase {
         XCTAssertFalse(app.buttons["voicePicker"].exists)
         XCTAssertFalse(app.buttons["previewVoice"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["voiceSummary"].exists)
-        XCTAssertGreaterThan(editor.frame.height * editor.frame.width, originalHeight * originalWidth * 1.1)
-        if screenBounds().width < 600 { XCTAssertGreaterThan(editor.frame.height, originalHeight + 40) }
+        XCTAssertEqual(editor.frame.height, originalHeight, accuracy: 2)
+        XCTAssertEqual(editor.frame.width, originalWidth, accuracy: 2)
+        XCTAssertGreaterThan(editor.frame.height, screenBounds().height * 0.5)
         play.tap()
         XCTAssertTrue(play.label.contains("Resume"))
         XCTAssertTrue(app.descendants(matching: .any)["voiceSummary"].exists)
@@ -204,21 +282,21 @@ final class ReaderUITests: XCTestCase {
         screenshot.lifetime = .keepAlways
         add(screenshot)
         app.buttons["stopPlayback"].tap()
-        XCTAssertTrue(app.buttons["languagePicker"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["previewVoice"].exists)
+        XCTAssertTrue(app.buttons["voiceSummary"].isHittable)
         XCTAssertEqual(editor.frame.height, originalHeight, accuracy: 2)
+        menu("Voice Settings", in: app)
+        XCTAssertTrue(app.buttons["languagePicker"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["voicePicker"].exists)
         app.buttons["previewVoice"].tap()
-        XCTAssertTrue(app.buttons["languagePicker"].exists, "Voice previews keep their selection controls available")
-        XCTAssertFalse(app.descendants(matching: .any)["voiceSummary"].exists)
+        XCTAssertTrue(app.buttons["languagePicker"].exists)
+        app.buttons["Done"].tap()
         app.buttons["stopPlayback"].tap()
     }
 
     @MainActor private func waitForSpeech(in app: XCUIApplication) {
-        let preview = app.buttons["previewVoice"]
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == YES"), object: preview)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 180), .completed)
-        XCTAssertTrue(preview.isEnabled, app.staticTexts["modelError"].exists ? app.staticTexts["modelError"].label : "Speech not ready")
-        XCTAssertFalse(app.staticTexts["modelStatus"].exists, "Ready speech should not occupy a status banner")
+        XCTAssertTrue(app.buttons["voiceSummary"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["modelStatus"].waitForNonExistence(timeout: 180))
+        XCTAssertFalse(app.staticTexts["modelError"].exists)
     }
 
     @MainActor private func screenBounds() -> CGRect {
@@ -239,7 +317,7 @@ final class ReaderUITests: XCTestCase {
         if app.staticTexts["modelStatus"].exists {
             XCTAssertGreaterThanOrEqual(app.staticTexts["modelStatus"].frame.minY, app.navigationBars.firstMatch.frame.maxY)
         }
-        XCTAssertTrue(app.buttons["compareVoices"].isHittable)
+        XCTAssertTrue(app.buttons["voiceSummary"].isHittable)
         let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         screenshot.name = "Landscape reader"
         screenshot.lifetime = .keepAlways
@@ -257,8 +335,8 @@ final class ReaderUITests: XCTestCase {
         if app.staticTexts["modelStatus"].exists {
             XCTAssertGreaterThanOrEqual(app.staticTexts["modelStatus"].frame.minY, app.navigationBars.firstMatch.frame.maxY)
         }
-        if !app.buttons["compareVoices"].isHittable { app.swipeUp() }
-        XCTAssertTrue(app.buttons["compareVoices"].isHittable)
+        if !app.buttons["voiceSummary"].isHittable { app.swipeUp() }
+        XCTAssertTrue(app.buttons["voiceSummary"].isHittable)
         let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         screenshot.name = "Accessibility reader"
         screenshot.lifetime = .keepAlways
