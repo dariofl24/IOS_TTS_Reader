@@ -16,7 +16,8 @@ struct StoryEditor: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> UITextView {
-        let view = UITextView()
+        // TextKit 2 can scroll to the wrong offset after repeated highlight updates in long documents.
+        let view = UITextView(usingTextLayoutManager: false)
         view.delegate = context.coordinator
         view.backgroundColor = .clear
         view.font = UIFont.preferredFont(forTextStyle: .body)
