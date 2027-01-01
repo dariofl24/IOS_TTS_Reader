@@ -1,3 +1,4 @@
+import ReaderCore
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -139,6 +140,22 @@ struct ReaderView: View {
                     Text("English").tag("en")
                     Text("Español").tag("es")
                 }.pickerStyle(.menu).accessibilityIdentifier("languagePicker")
+                HStack {
+                    Text("Voice gender").accessibilityHidden(true)
+                    Spacer()
+                    Text(model.gender == .male ? "Male" : "Female")
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                    Toggle("Voice gender", isOn: Binding(
+                        get: { model.gender == .male },
+                        set: { model.selectGender($0 ? .male : .female) }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .disabled(!model.availableGenders.isSuperset(of: [.female, .male]))
+                    .accessibilityValue(model.gender == .male ? "Male" : "Female")
+                    .accessibilityIdentifier("genderSwitch")
+                }
                 Picker("Voice", selection: Binding(get: { model.selectedVoice }, set: model.selectVoice)) {
                     if model.voices.isEmpty { Text("Unavailable").tag("") }
                     ForEach(model.voiceGroups, id: \.0) { group in

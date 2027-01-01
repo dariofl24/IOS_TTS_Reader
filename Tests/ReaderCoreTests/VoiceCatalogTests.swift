@@ -18,6 +18,16 @@ import Foundation
     #expect(VoiceCatalog(names: []).preferredVoice(for: "es") == nil)
 }
 
+@Test func genderFiltersWithinLanguageAndKeepsUnlabeledVoicesInAll() {
+    let metadata = [VoiceMetadata(name: "New voice", language: "es", locale: "es-mx", gender: "male")]
+    let catalog = VoiceCatalog(names: ["Zoey", "Easton", "Noa", "New voice", "custom"], metadata: metadata)
+    #expect(catalog.voices(for: "en", gender: .male).map(\.name) == ["Easton"])
+    #expect(catalog.voices(for: "es", gender: .male).map(\.name) == ["New voice"])
+    #expect(catalog.preferredVoice(for: "es", gender: .male) == "New voice")
+    #expect(catalog.preferredVoice(for: "es", gender: .female) == "Noa")
+    #expect(catalog.voices(for: "es").contains(where: { $0.name == "custom" }))
+}
+
 @Test func bundledMetadataKeepsNewVoicesInTheirActualLanguage() throws {
     let metadata = [VoiceMetadata(name: "New voice", language: "en", locale: "en-us", gender: "female")]
     let catalog = VoiceCatalog(names: ["New voice"], metadata: metadata)

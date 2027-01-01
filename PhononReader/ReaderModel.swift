@@ -31,6 +31,7 @@ struct ReaderError: LocalizedError {
     @ObservationIgnored private let legacyDraftStore: OptimizationHandoffStore
     var cursorUTF16 = 0
     var language = "en"
+    private(set) var gender: VoiceGender = .female
     var selectedVoice = "" { didSet { updateRemoteCommands() } }
     var sample = ""
     var documentName = "My TTS Reader"
@@ -45,7 +46,10 @@ struct ReaderError: LocalizedError {
     @ObservationIgnored private var remoteTargets: [(MPRemoteCommand, Any)] = []
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
-    var voices: [VoiceInfo] { catalog.voices(for: language) }
+    var voices: [VoiceInfo] {
+        catalog.voices(for: language).filter { $0.gender == gender || $0.gender == .unspecified }
+    }
+    var availableGenders: Set<VoiceGender> { Set(catalog.voices(for: language).map(\.gender)) }
     var canSpeak: Bool { loadState == .ready && !selectedVoice.isEmpty && !isOptimizing }
     var defaultSample: String { Self.samples[language] ?? Self.samples["en"]! }
     var voiceGroups: [(String, [VoiceInfo])] {
@@ -137,7 +141,7 @@ struct ReaderError: LocalizedError {
             let metadataURL = Bundle.main.url(forResource: "VoiceCatalog", withExtension: "json")
             let metadata = try metadataURL.map { try JSONDecoder().decode([VoiceMetadata].self, from: Data(contentsOf: $0)) } ?? []
             catalog = VoiceCatalog(names: tts.voices, metadata: metadata)
-            selectedVoice = catalog.preferredVoice(for: language) ?? ""
+            selectPreferredVoice()
             guard !selectedVoice.isEmpty else { throw ReaderError(message: "The speech model contains no usable voices.") }
             let speech = try PhononOutput(tts: tts)
             output = speech
@@ -244,7 +248,27 @@ struct ReaderError: LocalizedError {
         playback.stop()
         saveNotice = nil
         language = value
-        selectedVoice = catalog.preferredVoice(for: value) ?? ""
+        selectPreferredVoice()
+    }
+
+    private func selectPreferredVoice() {
+        let otherGender: VoiceGender = gender == .female ? .male : .female
+        if !availableGenders.contains(gender), availableGenders.contains(otherGender) {
+            gender = otherGender
+        }
+        selectedVoice = preferredVoice
+    }
+
+    private var preferredVoice: String {
+        catalog.preferredVoice(for: language, gender: gender) ?? voices.first?.name ?? ""
+    }
+
+    func selectGender(_ value: VoiceGender) {
+        guard value != gender, availableGenders.contains(value) else { return }
+        gender = value
+        if !voices.contains(where: { $0.name == selectedVoice }) {
+            selectVoice(preferredVoice)
+        }
     }
 
     func selectVoice(_ name: String) {

@@ -313,6 +313,46 @@ final class ReaderUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [spanishFinished], timeout: 120), .completed)
     }
 
+    @MainActor func testLanguageAndGenderFilterVoicesIndependently() {
+        let app = XCUIApplication()
+        app.launch()
+        waitForSpeech(in: app)
+        app.buttons["voiceSummary"].tap()
+
+        let language = app.buttons["languagePicker"]
+        let gender = app.switches["genderSwitch"]
+        let voice = app.buttons["voicePicker"]
+        XCTAssertTrue(language.waitForExistence(timeout: 3))
+        XCTAssertTrue(gender.exists)
+        // SwiftUI exposes the form row as the switch. Tap its trailing control.
+        let genderControl = gender.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        voice.tap()
+        XCTAssertFalse(app.buttons["Easton"].exists)
+        app.buttons["Zoey"].tap()
+
+        genderControl.tap()
+        voice.tap()
+        XCTAssertFalse(app.buttons["Zoey"].exists)
+        app.buttons["Easton"].tap()
+
+        language.tap()
+        app.buttons["Español"].tap()
+        voice.tap()
+        XCTAssertFalse(app.buttons["Noa"].exists)
+        XCTAssertFalse(app.buttons["Easton"].exists)
+        app.buttons["Marcos"].tap()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["voiceSummary"].label.contains("Español · Marcos"))
+
+        app.buttons["voiceSummary"].tap()
+        genderControl.tap()
+        voice.tap()
+        XCTAssertFalse(app.buttons["Marcos"].exists)
+        app.buttons["Noa"].tap()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["voiceSummary"].label.contains("Español · Noa"))
+    }
+
     @MainActor func testCompactVoiceAndEditorStayVisibleDuringReading() {
         let app = XCUIApplication()
         app.launch()
